@@ -1892,24 +1892,44 @@ function questRestartPlan(md,key){
     const logged=getDS(key)._kickoffMoves||[];
     return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses:[],workout:logged.map(t=>({...task(t.id,t.name,'Session reported on Day 1; weight and set breakdown not reported.',1,t.reps+' per arm'),reportOnly:true}))};
   }
-  const warm=task('q61_warm',home?'EASY ROPE + WARMUP':'EASY WARMUP',home?'Two minutes of easy rope, then a minute of easy practice reps. Keep this short so the strength sets stay the priority.':'Two minutes of easy bike or low-impact shadow rope, then one minute of easy practice reps.',1,'3 minutes');
-  const dead=task('q61_dead','DEAD BUG','Exhale and reach slowly. Shorten the reach if your lower back lifts. Use instead of the video on easy days if needed.',1,'6 per side',10);
-  const video={...task('q61_video','PAMELA REIF · FOLLOW-ALONG ABS','Use this in place of the old ab block. First week: 8 minutes once. Build toward the 15-minute video up to twice a week on nonconsecutive days. Pause freely or shorten the lever; choose the dead bug instead if the pace or range makes form slip. Stop if you feel pain.',1,key<'2026-12-30'?'8 minutes':'15 minutes max',22),link:'https://www.youtube.com/watch?v=EfJ4aB_enVE'};
-  const easy=task('q61_easy',home?'EASY ROPE':'EASY CARDIO','Optional easy pace. Keep it conversational; choose a bike or low-impact shadow rope if available and more comfortable.',1,'12 minutes',12);
-  if(dow===0||dow===6)return {...day,type:'rest',label:dow===0?'SUNDAY · REST':'SATURDAY · OPTIONAL EASY CARDIO',workout:[],bonuses:dow===6?[easy]:[]};
-  if(dow===2||dow===4){const first=key==='2026-12-24',second=key>='2026-12-30';return {...day,type:'rest',label:first||second?'ABS PRACTICE · EASY PACE':'EASY RECOVERY',workout:[],bonuses:first||second?[video,dead,easy]:[dead,easy]};}
+  const kb=home||!!getDS(key)._travelKB;
+  const warm=task('q61_warm','REHEARSE TODAY’S FIRST LIFTS',home?'Before the working sets: do 5 easy bodyweight reps of today’s leg move, then 5 easy incline push-ups and 5 light rows or safely assisted pulls. Use less resistance than the work sets. This full checklist item takes about 2 minutes.':'Do 5 easy reps of the first lower-body move, 5 easy incline push-ups, and 5 easy reps of today’s pulling or floor shoulder move. This takes about 2 minutes.',1,'5 each');
+  const week=Math.max(1,Math.min(12,1+Math.floor((Date.parse(key+'T00:00:00Z')-Date.parse(RESTART_DATE+'T00:00:00Z'))/604800000)));
+  const phase=week>=9?{name:'LIGHT-LOAD CURL-UP',at:'WEEKS 9–12',cue:'Hold a small water bottle (about 1 lb) at your upper chest, not your usual kettlebell. No load available: keep the long-lever version.'}:week>=5?{name:'LONG-LEVER CURL-UP',at:'WEEKS 5–8',cue:'Hold your arms a little farther from your chest, reaching toward your ears without tugging your head. A short reach is fine.'}:week>=3?{name:'SLOW-LOWER CURL-UP',at:'WEEKS 3–4',cue:'Arms crossed over your chest. Lift without momentum and take two seconds to lower each rep.'}:{name:'CONTROLLED CURL-UP',at:'WEEKS 1–2',cue:'Feet planted and arms across your chest. Exhale and lift your shoulder blades, then lower with control.'};
+  const video={...task('q61_video','PAMELA REIF · '+phase.name,'Do the full 15-minute follow-along Tuesday and Thursday. Keep the rest of the video as-is; in its first crunch interval do 6 clean reps of the '+phase.name.toLowerCase()+' ('+phase.at+'). '+phase.cue+' Advance only after two clean, pain-free sessions at the previous version; repeat a step if needed. Pause if form slips and stop any painful move.',1,'15 minutes',22),link:'https://www.youtube.com/watch?v=EfJ4aB_enVE',phase};
+  const easy=task('q61_easy',home?'EASY ROPE':'LOW-IMPACT SHADOW ROPE','Optional, conversational pace. Stop early if your calves or joints are getting irritated.',1,'12 minutes',12);
+  const sauna=task('q61_sauna','SAUNA','Optional if available. Start with 15 comfortable minutes. Hydrate, avoid alcohol beforehand, and get out early if dizzy or unwell. It is not a fat-loss or muscle-building requirement.',1,'15 minutes',10);
+  const carry=task('q61_carry','SUITCASE CARRY','Stand tall and do not lean. Use a manageable kettlebell, switch hands, and keep your steps controlled.',1,'30 seconds per side',12);
+  const press=task('q61_press','KETTLEBELL OVERHEAD PRESS','Press without leaning back. Use a manageable kettlebell and stop with two clean reps left.',2,'8 per arm',14);
+  const curl=task('q61_curl','KETTLEBELL CURL','Hold the horns with both hands. Use the bell only if you can keep your elbows still and avoid swinging.',2,'10 total',12);
+  if(dow===2||dow===4)return {...day,type:'abs',label:'ABS · '+phase.at,workout:[video],bonuses:[easy,sauna]};
+  if(dow===0)return {...day,type:'rest',label:'SUNDAY · REST',workout:[],bonuses:[easy,sauna]};
+  if(dow===6){
+    const satPush=task('q61_sat_push','PUSH-UPS','Optional. Use the floor or a stable incline, stopping with two clean reps left.',2,'8 total');
+    const satLunge=task('q61_sat_lunge','REVERSE LUNGE','Optional. Keep control and balance on both sides.',2,'8 per leg');
+    return {...day,type:'rest',label:'SATURDAY · OPTIONAL CONDITIONING',workout:[],bonuses:[easy,satPush,satLunge,...(kb?[carry,curl,press]:[]),sauna]};
+  }
   const leg=dow===3
-      ?task('q61_leg','SINGLE-LEG RDL',home?'Soft knee, hips square. Use a manageable kettlebell; start without weight if balance wobbles.':'Use a dumbbell if available, otherwise do a single-leg bodyweight hinge. Hold a stable support lightly if needed.',2,'8 per leg')
-      :task('q61_leg',dow===1&&home?'GOBLET SQUAT':'SPLIT SQUAT',dow===1&&home?'Use a manageable kettlebell. Brace, stay balanced, and keep the last two reps in reserve.':'Use bodyweight first. Add a manageable dumbbell only if you have one and keep control.',2,dow===1&&home?'10 total':'8 per leg');
-  const push=task('q61_push','PUSH-UPS',home?'Use a wall or stable incline if floor reps are not clean. When 2 × 10 is clean twice with two reps left, use a slightly harder setup.':'Push-ups from the floor or a stable incline. A dumbbell press is an option if a stable bench is available. Keep two good reps in reserve.',2,'10 total');
-  const pull=home&&dow!==3
-      ?task('q61_pull','PULL-UPS','Use a secure pull-up bar. Use foot or band assistance if needed; stop before form slows. If no secure bar, use a supported kettlebell row instead.',2,'5 total')
-      :task('q61_pull',home?'ONE-ARM KETTLEBELL ROW':'ONE-ARM DUMBBELL ROW',home?'Support yourself with a steady stance or stable bench. Use a manageable bell and avoid twisting.':'Use a dumbbell or cable if available. No equipment: do 8 controlled prone Y-T-W repetitions per shape; that is shoulder work, not equivalent to a loaded row.',2,'10 per arm');
-  const steady=key<'2026-12-30'?' Ease in this week.':' After two clean sessions at the target, make one exercise slightly harder, not all of them.';
-  for(const t of [leg,push,pull])t.detail+=' Rest as needed for clean reps. Stop with two good reps left.'+steady;
-  const extra={...pull,id:'q61_bonus_pull',name:'ONE EXTRA PULLING SET',sets:1,detail:'If you have more time and feel recovered, add one clean pulling set.'};
-  const press=task('q61_press',home?'KETTLEBELL OVERHEAD PRESS':'DUMBBELL OVERHEAD PRESS','Optional. Only with a manageable weight and a comfortable range; rest normally.',1,'8 per arm');
-  const express=Array.isArray(getDS(key)._express);return {...day,type:'kb',label:express?'FULL BODY · EXPRESS':'FULL BODY · 30-MIN MAX',workout:[warm,leg,push,pull].map(t=>express?{...t,sets:1}:t),bonuses:[extra,press,dead]};
+      ?task('q61_leg','SINGLE-LEG RDL',kb?'Use a manageable kettlebell. Soft knee, hips square; take a break if your balance is off.':'Bodyweight hinge, soft knee, hips square. Lightly hold a stable support if needed.',2,'8 per leg')
+      :task('q61_leg',kb?'KETTLEBELL GOBLET SQUAT':'BODYWEIGHT SQUAT',kb?'Use a manageable kettlebell. Start with your usual bell only if the reps are clean; do not increase weight just because the week changed.':'Bodyweight, slow down and stand tall. Try an optional split squat if this stays easy.',2,kb?'10 total':'12 total');
+  const push=task('q61_push','PUSH-UPS','Floor or a stable incline. When the two sets are clean twice with two reps left, use a slightly harder setup. At home, decline is an option only on a stable, nonslip surface.',2,'10 total');
+  const row=kb
+    ?task('q61_row','ONE-ARM KETTLEBELL ROW','Use a steady stance or stable support. Keep your ribs and hips square. Use a manageable weight; no heaving.',2,'10 per arm')
+    :task('q61_row','PRONE Y-T-W','Floor shoulder and upper-back work. Eight clean reps per shape; this is not the same loading as a row. No furniture or doorway setup.',2,'8 per shape');
+  const pull=task('q61_pull','PULL-UPS','Use your secure home pull-up bar. Use safe assistance if needed and avoid grinding. If there is no bar, do the rows instead.',2,'5 total');
+  const swing=kb
+    ?task('q61_swing','TWO-HAND KETTLEBELL SWING','Crisp hip snap, not a squat or arm raise. Stop before speed or form drops; use a controlled kettlebell hinge instead if you are rusty.',2,'12 total')
+    :task('q61_swing',dow===3?'GLUTE BRIDGE':'BODYWEIGHT HIP HINGE','Controlled tempo. No weight or gym required.',2,'12 total');
+  const lunge=task('q61_lunge','REVERSE LUNGE','Keep a steady stance and drive through the whole front foot.',2,'8 per leg');
+  let core=dow===3
+    ?[warm,leg,push,row,...(home?[lunge]:[swing])]
+    :[warm,leg,push,...(home?[pull,swing]:[row,swing])];
+  let extras=dow===3?(home?[swing,pull]:[lunge]):(home?[row]:[]);
+  extras=[...extras,{...row,id:'q61_more_row',sets:1,name:'ONE EXTRA PULLING SET'},easy,...(kb?[press,curl,carry]:[]),sauna];
+  for(const t of core.slice(1))t.detail+=' Take the rest you need. After two clean sessions at the same dose, progress one thing: reps, range or load.';
+  const express=Array.isArray(getDS(key)._express);
+  if(express)core=core.slice(0,4).map(t=>({...t,sets:1}));
+  return {...day,type:'kb',label:express?'FULL BODY · EXPRESS':'FULL BODY · 30-MIN MAX',workout:core,bonuses:extras};
 }
 function getAllT(p){return[...(p.workout||[]),...(p.supps||[]),...(p.bonuses||[])]}
 function getCoreT(p){return[...(p.workout||[])]}
@@ -2649,9 +2669,15 @@ function renderDay(){
   if(loadS()._generation===ACTIVE_GENERATION){
     const note=document.createElement('div');note.className='sec-block';note.style.padding='10px';
     if(key===RESTART_DATE){const title=document.createElement('strong');title.textContent='WORKOUT LOGGED';note.append(title);for(const move of p.workout){if(done.includes(move.id)){const row=document.createElement('p');row.textContent=move.name+' · '+move.rn;note.append(row);}}}
-    else {note.textContent=p.type==='rest'?'Rest is part of the plan. Easy cardio or core is optional.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.';}
-    const video=(p.bonuses||[]).find(t=>t.link);
-    if(video){const line=document.createElement('p'),link=document.createElement('a');link.href=video.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Pamela’s ab video';line.append(link);note.append(line);}
+    else {note.textContent=p.type==='rest'?'Rest is part of the plan. Easy cardio is optional.':p.type==='abs'?'15 minutes · replace only the first crunch interval with this week’s progression.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.';}
+    if(key!==RESTART_DATE&&dayMode==='travel'&&p.type==='kb'){
+      const kb=document.createElement('button');kb.type='button';kb.className='today-btn';kb.style.marginTop='8px';
+      kb.textContent=ds._travelKB?'TRAVEL KIT: KETTLEBELL':'TRAVEL KIT: BODYWEIGHT';kb.setAttribute('aria-pressed',String(!!ds._travelKB));
+      kb.onclick=()=>{const d=getDS(key);if((d.done||[]).some(k=>k.startsWith('q61_'))||Object.entries(d.sets||{}).some(([k,n])=>k.startsWith('q61_')&&n>0)){showNotif('Keep today’s gear setting once you have logged a set.','pnk');return;}d._travelKB=!d._travelKB;d._mode='travel';setDS(key,d);renderAll();};note.append(kb);
+    }
+    const rehearsal=p.workout.find(t=>t.id==='q61_warm');if(rehearsal&&!(ds.done||[]).includes(rehearsal.id)){const cue=document.createElement('p');cue.textContent=rehearsal.detail;note.append(cue);}
+    const video=[...(p.workout||[]),...(p.bonuses||[])].find(t=>t.link);
+    if(video){const cue=document.createElement('p');cue.textContent='6 reps · '+video.phase.name+' · '+video.phase.cue+' Move up after two clean, pain-free sessions; repeat the prior version if needed.';note.append(cue);const line=document.createElement('p'),link=document.createElement('a');link.href=video.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Pamela’s ab video';line.append(link);note.append(line);}
     cont.append(note);
   }
 
@@ -2938,11 +2964,11 @@ function renderProtBar(){
     numColor='#888';
   }else if(tot<80){
     grad='linear-gradient(90deg,#990055,#ff44aa)';
-    statusMsg=`${Math.max(0,140-tot)}g to your protein range`;
+    statusMsg=`${Math.max(0,160-tot)}g to the daily target`;
     numColor='#aa66ff';
   }else if(tot<160){
     grad='linear-gradient(90deg,#cc0066,#ff44cc)';
-    statusMsg=tot>=140?'✓ PROTEIN RANGE REACHED':`${140-tot}g to your protein range`;
+    statusMsg=`${160-tot}g to the daily target`;
     numColor='#4488ff';
   }else{
     grad='linear-gradient(90deg,#007733,#00ff88)';
@@ -3112,7 +3138,7 @@ function nutritionDay(key){
  const calKnown=!!(fs.length>0&&(fs.every(f=>f.calories!=null&&String(f.calories).trim()!==''&&Number.isFinite(+f.calories)&&+f.calories>=0)||(current&&tot.calories!=null)));
  const fat=current&&Number.isFinite(+tot.fat)?+tot.fat:fs.reduce((n,f)=>n+(+f.fat||0),0);
  const calories=current&&tot.calories!=null?String(tot.calories):String(calcCals(fs));
- return {p,proteinKnown:protein.known,proteinPartial:protein.partial,fat,fatKnown,calKnown,calories,hasFood:fs.length>0,closed:p>=140};
+ return {p,proteinKnown:protein.known,proteinPartial:protein.partial,fat,fatKnown,calKnown,calories,hasFood:fs.length>0,closed:p>=160};
 }
 function nutritionStreak(){
  const now=new Date();now.setHours(0,0,0,0);let n=0;
@@ -3121,20 +3147,20 @@ function nutritionStreak(){
 function renderNutritionCoach(){
  const box=document.getElementById('nutritionCoach');if(!box)return;box.replaceChildren();
  const key=dKey(currentDate),v=nutritionDay(key),h=document.createElement('h3');h.textContent='DAILY NUTRITION';box.append(h);
- const lines=[v.proteinKnown?`Protein logged: ${v.p}g · working range 140–160g`: `Protein: ${proteinLabel({p:v.p,known:false,partial:v.proteinPartial})} · working range 140–160g`,
- v.fatKnown?`Fat logged: ~${v.fat}g · no daily cap`:`Fat: ${v.hasFood?'incomplete labels':'not logged'}`,
+ const lines=[v.proteinKnown?`Protein logged: ${v.p} / 160g`: `Protein: ${proteinLabel({p:v.p,known:false,partial:v.proteinPartial})} · daily target 160g`,
+ v.fatKnown?`Fat logged: ~${v.fat}g · aim around 60g · upper guide 80g${v.fat>80?' · above guide':''}`:`Fat: ${v.hasFood?'incomplete labels':'not logged'} · aim around 60g · upper guide 80g`,
  v.calKnown?`Calories logged: ~${v.calories}`:`Calories logged: ${v.hasFood&&Number(v.calories)>0?'partial (~'+v.calories+')':'unknown'}`,
- 'No fixed calorie budget yet. Log normally for two weeks, then check your training, weight and waist trend before changing intake.',
+ 'Calories: around 2,000 on ordinary days, 2,100–2,200 on hard lifting days. 1,800–2,200 is the working range; 1,800 is the low edge, not a goal.',
  'Include protein with meals, fruit and vegetables daily, plus fiber-rich carbs and fats. Keep carbs in for lifting.',
- v.closed?'Protein working range reached':!v.proteinKnown?'Protein status: incomplete log':`${Math.max(0,140-v.p)}g to the working range`,
+ v.closed?'160g protein target reached':!v.proteinKnown?'Protein status: incomplete log':`${Math.max(0,160-v.p)}g to the daily target`,
  `Nutrition streak: ${nutritionStreak()===null?'unknown (incomplete protein logs)':nutritionStreak()+' days'} · workout streak unchanged`];
  for(const txt of lines){const p=document.createElement('p');p.textContent=txt;box.append(p);}
- const note=document.createElement('p');note.className='nutrition-note';note.textContent='160g is a useful target, not a pass/fail score. Estimates stay estimates; missing labels are not zeros. Creatine monohydrate is optional (3–5g daily if you already use it and have no medical restriction).';box.append(note);
+ const note=document.createElement('p');note.className='nutrition-note';note.textContent='These are coaching targets, not reasons to skip meals. Estimates stay estimates; missing labels are not zeros. Creatine monohydrate is optional (3–5g daily if you already use it and have no medical restriction).';box.append(note);
  const title=document.createElement('h3');title.textContent='LAST 7 DAYS';box.append(title);
  let protein=0,proteinKnownDays=0,eligible=0;const start=new Date(key+'T12:00:00');
  for(let i=6;i>=0;i--){const d=new Date(start);d.setDate(start.getDate()-i);const k=dKey(d);if(k<(loadS()._qs||RESTART_DATE))continue;eligible++;const a=nutritionDay(k);if(a.proteinKnown||a.closed){proteinKnownDays++;protein+=a.closed?1:0;}
- const row=document.createElement('p');row.className='nutrition-trend';row.textContent=`${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}: protein ${a.closed?'in range or higher':a.proteinKnown?a.p+'g logged':a.proteinPartial?'≥'+a.p+'g logged (partial)':'unknown'}`;box.append(row);}
- const hits=document.createElement('p');hits.textContent=`Protein: ${proteinKnownDays?protein+'/'+proteinKnownDays+' known days met the working range':'not enough data'}${eligible>proteinKnownDays?' · '+(eligible-proteinKnownDays)+' days unknown':''}`;box.append(hits);
+ const row=document.createElement('p');row.className='nutrition-trend';row.textContent=`${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}: protein ${a.closed?'target reached':a.proteinKnown?a.p+'g logged':a.proteinPartial?'≥'+a.p+'g logged (partial)':'unknown'}`;box.append(row);}
+ const hits=document.createElement('p');hits.textContent=`Protein: ${proteinKnownDays?protein+'/'+proteinKnownDays+' known days hit 160g':'not enough data'}${eligible>proteinKnownDays?' · '+(eligible-proteinKnownDays)+' days unknown':''}`;box.append(hits);
  const w=document.createElement('h3');w.textContent='WEEKLY WEIGH-IN';box.append(w);
  const weights=loadS()._weighIns||[],recent=[...weights].sort((a,b)=>b.date.localeCompare(a.date))[0];
  const wp=document.createElement('p');wp.textContent=recent?`Last reported: ${recent.weight} lb on ${recent.date}`:'No weigh-in recorded here yet. Text your weight once a week, same scale, morning before food.';box.append(wp);
@@ -4479,7 +4505,7 @@ setInterval(renderAll,60000);
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=61;
+const APP_VERSION=63;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
@@ -4797,7 +4823,7 @@ const EXPRESS_SETS={
 function toggleExpress(){
   const key=dKey(currentDate);const ds=getDS(key);
   const p=getDayPlan(ds._mode||mode,key);
-  if(p.type==='rest'){showNotif('😴 REST DAY — NO EXPRESS NEEDED','pnk');return;}
+  if(p.type==='rest'||p.type==='abs'){showNotif('No strength express checklist for this day.','pnk');return;}
   if(Array.isArray(ds._express)){delete ds._express;showNotif('FULL DAY RESTORED — GO GET IT ALL','grn');}
   else{if(key===RESTART_DATE)return;const wl=key>=RESTART_DATE?p.workout.map(t=>t.id):key==='2026-09-26'?{home_6:['sa1','sa2'],travel_6:['sa1','sa2']}[(ds._mode||mode)+'_6']:EXPRESS_SETS[(ds._mode||mode)+'_'+currentDate.getDay()];if(!wl)return;ds._express=wl;showNotif('EXPRESS · ONE SET OF EACH MAIN MOVE','grn');}
   setDS(key,ds);renderAll();
