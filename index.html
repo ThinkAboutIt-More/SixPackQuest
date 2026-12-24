@@ -1924,15 +1924,25 @@ function questRestartPlan(md,key){
     return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses:[],workout:[...completedPlan,...remaining]};
   }
   const week=Math.max(1,Math.min(12,1+Math.floor(calendarDaysBetween(key,RESTART_DATE)/7)));
-  const phase=week>=9?{name:'LIGHT-LOAD CURL-UP',at:'WEEKS 9–12',cue:'Hold a small water bottle (about 1 lb) at your upper chest, not your usual kettlebell. No load available: keep the long-lever version.'}:week>=5?{name:'LONG-LEVER CURL-UP',at:'WEEKS 5–8',cue:'Hold your arms a little farther from your chest, reaching toward your ears without tugging your head. A short reach is fine.'}:week>=3?{name:'SLOW-LOWER CURL-UP',at:'WEEKS 3–4',cue:'Arms crossed over your chest. Lift without momentum and take two seconds to lower each rep.'}:{name:'CONTROLLED CURL-UP',at:'WEEKS 1–2',cue:'Feet planted and arms across your chest. Exhale and lift your shoulder blades, then lower with control.'};
-  const video={...task('q61_video','PAMELA REIF · 15-MIN AB VIDEO','Do the full follow-along video as shown.',1,'15 minutes',22),link:'https://www.youtube.com/watch?v=EfJ4aB_enVE'};
-  const abProgress={...task('q64_ab_progress',phase.name+' · '+phase.at,'Separate from the video. Do 6 controlled reps. '+phase.cue+' Move up after two clean, pain-free sessions at the previous version; repeat a step if needed. Stop if a move hurts.',1,'6 controlled reps'),phase};
+  const phase=week>=9?{name:'LIGHT-LOAD CURL-UP',cue:'Hold a light water bottle at your chest if available. Otherwise, keep your arms slightly overhead. Do not use the kettlebell.'}:week>=5?{name:'LONG-LEVER CURL-UP',cue:'Reach your arms slightly overhead as you curl up. Keep your neck relaxed.'}:week>=3?{name:'SLOW-LOWER CURL-UP',cue:'Lift your shoulder blades, then lower for two seconds.'}:{name:'CONTROLLED CURL-UP',cue:'Feet flat, arms crossed. Lift your shoulder blades and lower slowly.'};
+  const video={...task('q61_video','PAMELA REIF · 15-MIN ABS','Follow the 15-minute video. Pause if your form slips.',1,'15 minutes',22),link:'https://www.youtube.com/watch?v=EfJ4aB_enVE'};
+  const abProgress=task('q64_ab_progress',phase.name,phase.cue+' Do this after the video.',1,'6 reps');
   const easy=task('q61_easy',home?'EASY ROPE':'LOW-IMPACT SHADOW ROPE','Optional, conversational pace. Stop early if your calves or joints are getting irritated.',1,'12 minutes',12);
   const sauna=task('q61_sauna','SAUNA','Optional if available. Start with 15 comfortable minutes. Hydrate, avoid alcohol beforehand, and get out early if dizzy or unwell. It is not a fat-loss or muscle-building requirement.',1,'15 minutes',10);
   const carry=task('q61_carry','SUITCASE CARRY','Stand tall and do not lean. Use a manageable kettlebell, switch hands, and keep your steps controlled.',1,'30 seconds per side',12);
   const press=task('q61_press','KETTLEBELL OVERHEAD PRESS','Press without leaning back. Use a manageable kettlebell and stop with two clean reps left.',2,'8 per arm',14);
   const curl=task('q61_curl','KETTLEBELL CURL','Hold the horns with both hands. Use the bell only if you can keep your elbows still and avoid swinging.',2,'10 total',12);
-  if(dow===2||dow===4)return {...day,type:'abs',label:'ABS · '+phase.at,workout:[video,abProgress],bonuses:[easy,sauna]};
+  if(dow===4){
+    const thPush=task('q61_th_push','PUSH-UPS','Use the floor or a stable incline. Finish each set with two clean reps left.',2,'8 total');
+    const thRow=kb
+      ?task('q61_th_row','ONE-ARM KETTLEBELL ROW','Keep your back steady and pull your elbow toward your hip. Leave two clean reps in reserve.',2,'8 per arm · 35 lb')
+      :task('q61_th_row','PRONE W RAISE','Lie face down, make a W with your arms, and lift them without arching your back.',2,'8 total');
+    return {...day,type:'abs',label:'UPPER BODY + ABS',intro:'Do push-ups and rows first, then the 15-minute video and 6 curl-ups. Stop at 30 minutes.',workout:[thPush,thRow,video,abProgress],bonuses:[...(kb?[curl,carry]:[]),easy,sauna]};
+  }
+  if(dow===2){
+    const tuLunge=task('q61_tu_lunge','BODYWEIGHT REVERSE LUNGE','Step back softly and drive through the front foot to stand. Keep the sets easy.',2,'8 per leg');
+    return {...day,type:'abs',label:'LEGS + ABS',intro:'Do your lunges, then the 15-minute video and 6 curl-ups. Stop at 30 minutes.',workout:[tuLunge,video,abProgress],bonuses:[easy,sauna]};
+  }
   if(dow===0)return {...day,type:'rest',label:'SUNDAY · REST',workout:[],bonuses:[easy,sauna]};
   if(dow===6){
     const satPush=task('q61_sat_push','PUSH-UPS','Optional. Use the floor or a stable incline, stopping with two clean reps left.',2,'8 total');
@@ -2721,9 +2731,7 @@ function renderDay(){
   if(loadS()._generation===ACTIVE_GENERATION){
     const note=document.createElement('div');note.className='sec-block';note.style.cssText='padding:10px;color:#fff;font-family:system-ui,sans-serif;font-size:14px;line-height:1.4;';
     if(key===RESTART_DATE){note.textContent='Wednesday’s full plan is below. Your reported lifts are in Completed.';}
-    else {note.textContent=p.type==='rest'?'Rest is part of the plan. Easy cardio is optional.':p.type==='abs'?'Follow the linked video as shown. The scheduled progression is a separate checklist item.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.';}
-
-    const progression=p.workout.find(t=>t.phase);if(progression){const cue=document.createElement('p');cue.textContent='Progression: '+progression.detail;note.append(cue);}
+    else {note.textContent=p.intro||(p.type==='rest'?'Rest is part of the plan. Easy cardio is optional.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.');}
 
     cont.append(note);
   }
@@ -4586,7 +4594,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLoc
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=68;
+const APP_VERSION=69;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
@@ -4910,7 +4918,7 @@ function toggleExpress(){
   setDS(key,ds);renderAll();
 }
 const __origRenderAll2=renderAll;
-renderAll=function(){__origRenderAll2();try{const b=document.getElementById('expressBtn');if(b){const ds=getDS(dKey(currentDate));const on=Array.isArray(ds._express);b.style.background=on?'#00a844':'#7a5800';b.textContent=on?'⏱ EXPRESS ON':'⏱ 10–12 MIN';}}catch(e){}};
+renderAll=function(){__origRenderAll2();try{const b=document.getElementById('expressBtn');if(b){const key=dKey(currentDate);const ds=getDS(key);const on=Array.isArray(ds._express);const p=getDayPlan(ds._mode||mode,key);b.hidden=!!p.intro&&p.type==='abs';b.style.background=on?'#00a844':'#7a5800';b.textContent=on?'⏱ EXPRESS ON':'⏱ 10–12 MIN';}}catch(e){}};
 renderAll();
 </script>
 
