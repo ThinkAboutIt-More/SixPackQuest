@@ -450,6 +450,18 @@ body{background:var(--sky);font-family:'Press Start 2P',monospace;min-height:100
 .hs-pip.pip-bad{background:#cc2200;border-color:#880000;}
 .hs-lbl{font-family:'VT323',monospace;font-size:.58rem;margin-left:4px;color:#555;}
 
+.prog-panel .prog-lbl,.prog-panel .prog-pct{font:700 12px/1.15 system-ui,sans-serif;}
+.prog-panel .prog-lbl{min-width:74px;color:#d2dce0;}
+.day-clear-note{font:14px/1.35 system-ui,sans-serif;color:#bac8cc;margin:8px 0 12px;}
+.day-macros{display:grid;gap:10px;border-top:1px solid #35424a;padding:10px 0 3px;}
+.macro-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 8px;color:#e8eef0;font:14px/1.25 system-ui,sans-serif;}
+.macro-label{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px;}
+.macro-label span{color:#b2c1c7;font-size:12px;}
+.macro-num{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;}
+.macro-track{grid-column:1/-1;height:6px;background:#304049;border-radius:4px;overflow:hidden;}
+.macro-ink{height:100%;background:#6fb4ff;border-radius:4px;}
+.macro-ink.hit{background:#68df9e;}.macro-num.hit{color:#88ebb2;}
+.macro-ink.over{background:#ff9a62;}.macro-num.over{color:#ffae82;}
 /* SPILLOVER */
 .spillover-block{background:#000;border:3px solid #cc6600;margin-bottom:7px;overflow:hidden;}
 .spillover-hdr{background:#883300;padding:6px 9px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
@@ -914,6 +926,8 @@ body.quest-locked #questLogin{display:block} #questLogin h1{font:1.05rem 'Press 
   <div class="prog-panel">
     <div class="prog-row"><div class="prog-lbl">DAY CLEAR</div><div class="prog-out"><div class="prog-in grn" id="pgDay" style="width:0%"></div></div><div class="prog-pct" id="pgDayP">0%</div></div>
     <div class="prog-row"><div class="prog-lbl" id="pgWkLbl">THIS WEEK</div><div class="prog-out"><div class="prog-in gld" id="pgWk" style="width:0%"></div></div><div class="prog-pct" id="pgWkP">0%</div></div>
+    <div id="dayClearNote" class="day-clear-note"></div>
+    <div id="dayMacros" class="day-macros" aria-label="Daily nutrition progress"></div>
   </div>
   <div id="dayContent"></div>
 
@@ -1852,8 +1866,7 @@ function displayedDayKey(today,selection,start){
 }
 function selectDay(key){selectedDayKey=key===localTodayKey()?null:key;renderAll();}
 const RESTART_DATE="2026-12-23";
-const TRAVEL_KB_END="2026-12-26";
-const travelKBEnabled=(key,ds)=>ds._travelKB??(key>=RESTART_DATE&&key<=TRAVEL_KB_END);
+const travelKBEnabled=(key,ds)=>ds._travelKB??(key===RESTART_DATE);
 const ACTIVE_GENERATION="quest-2026-12-23";
 const loadS=()=>{try{return JSON.parse(localStorage.getItem('spq_reset_v61')||'{}')}catch(e){return{}}};
 const saveS=s=>{localStorage.setItem('spq_reset_v61',JSON.stringify(s));try{cloudPush();}catch(e){}};
@@ -1904,8 +1917,11 @@ function questRestartPlan(md,key){
   const kbSwing=task('q61_swing','TWO-HAND KETTLEBELL SWING','Crisp hip snap, not a squat or arm raise. Stop before speed or form drops; use a controlled kettlebell hinge instead if you are rusty.',2,'12 total');
   if(key===RESTART_DATE){
     const logged=ds._kickoffMoves||[];
-    const bonuses=!home&&travelKB?[kbRdl,kbSwing]:[];
-    return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses,workout:logged.map(t=>({...task(t.id,t.name,'Session reported on Day 1; weight and set breakdown not reported.',1,t.reps+' per arm'),reportOnly:true}))};
+    const completedPlan=logged.map(t=>({...task(t.id,t.name,'Session reported on Day 1; weight and set breakdown not reported.',1,t.reps+' per arm'),reportOnly:true}));
+    const remaining=kb?[kbRdl,kbSwing]:[
+      task('q61_leg','SINGLE-LEG RDL','Bodyweight hinge, soft knee, hips square. Lightly hold a stable support if needed.',2,'8 per leg'),
+      task('q61_swing','GLUTE BRIDGE','Controlled tempo. No weight or gym required.',2,'12 total')];
+    return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses:[],workout:[...completedPlan,...remaining]};
   }
   const week=Math.max(1,Math.min(12,1+Math.floor(calendarDaysBetween(key,RESTART_DATE)/7)));
   const phase=week>=9?{name:'LIGHT-LOAD CURL-UP',at:'WEEKS 9–12',cue:'Hold a small water bottle (about 1 lb) at your upper chest, not your usual kettlebell. No load available: keep the long-lever version.'}:week>=5?{name:'LONG-LEVER CURL-UP',at:'WEEKS 5–8',cue:'Hold your arms a little farther from your chest, reaching toward your ears without tugging your head. A short reach is fine.'}:week>=3?{name:'SLOW-LOWER CURL-UP',at:'WEEKS 3–4',cue:'Arms crossed over your chest. Lift without momentum and take two seconds to lower each rep.'}:{name:'CONTROLLED CURL-UP',at:'WEEKS 1–2',cue:'Feet planted and arms across your chest. Exhale and lift your shoulder blades, then lower with control.'};
@@ -1916,7 +1932,7 @@ function questRestartPlan(md,key){
   const carry=task('q61_carry','SUITCASE CARRY','Stand tall and do not lean. Use a manageable kettlebell, switch hands, and keep your steps controlled.',1,'30 seconds per side',12);
   const press=task('q61_press','KETTLEBELL OVERHEAD PRESS','Press without leaning back. Use a manageable kettlebell and stop with two clean reps left.',2,'8 per arm',14);
   const curl=task('q61_curl','KETTLEBELL CURL','Hold the horns with both hands. Use the bell only if you can keep your elbows still and avoid swinging.',2,'10 total',12);
-  if(dow===2||dow===4)return {...day,type:'abs',label:'ABS · '+phase.at,workout:[video,abProgress],bonuses:[easy,...(!home&&key>=RESTART_DATE&&key<=TRAVEL_KB_END&&travelKB?[carry]:[]),sauna]};
+  if(dow===2||dow===4)return {...day,type:'abs',label:'ABS · '+phase.at,workout:[video,abProgress],bonuses:[easy,sauna]};
   if(dow===0)return {...day,type:'rest',label:'SUNDAY · REST',workout:[],bonuses:[easy,sauna]};
   if(dow===6){
     const satPush=task('q61_sat_push','PUSH-UPS','Optional. Use the floor or a stable incline, stopping with two clean reps left.',2,'8 total');
@@ -1947,6 +1963,22 @@ function questRestartPlan(md,key){
 }
 function getAllT(p){return[...(p.workout||[]),...(p.supps||[]),...(p.bonuses||[])]}
 function getCoreT(p){return[...(p.workout||[])]}
+function requiredTasks(p,ds){
+  return getCoreT(p).filter(t=>!Array.isArray(ds._express)||ds._express.includes(t.id)||t.id==='v50_oct1_second_reverse_lunge'||t.id==='v51_oct1_pull_remaining12'||t.id.startsWith('v52_oct2_'));
+}
+function dayClear(key,p,ds=getDS(key)){
+  const tasks=requiredTasks(p,ds), done=ds.done||[];
+  const workout=tasks.length?tasks.reduce((sum,t)=>sum+(done.includes(t.id)?1:Math.min(1,((ds.sets||{})[t.id]||0)/(t.sets||1))),0)/tasks.length:null;
+  const v=nutritionDay(key);
+  const calories=Number(v.calories);
+  const proteinHit=v.p>=160;
+  const caloriesHit=v.calKnown&&calories>=1800&&calories<=2200;
+  const fatHit=v.fatKnown&&v.fat<=80;
+  const food=(Math.min(1,v.p/160)+(caloriesHit?1:0)+(fatHit?1:0))/3;
+  const allWork=tasks.every(t=>done.includes(t.id));
+  const score=workout===null?food:(workout+food)/2;
+  return {workout,v,proteinHit,caloriesHit,fatHit,pct:allWork&&proteinHit&&caloriesHit&&fatHit?100:Math.min(99,Math.round(100*score))};
+}
 function calcXP(done,sets,p,extras){let x=0;getAllT(p).forEach(t=>{if(done.includes(t.id)){x+=t.xp;}else if(t.sets&&sets&&sets[t.id]>0){x+=Math.floor(t.xp*(sets[t.id]/t.sets)*0.7);}});if(extras)extras.forEach(e=>x+=(e.xp||20));return x;}
 function calcPct(done,p,ds){if(p.type==='rest')return 100;let c=(p.workout||[]);if(ds&&Array.isArray(ds._express))c=c.filter(t=>ds._express.includes(t.id));if(!c.length)return 100;const _st=(ds&&ds.sets)||{};let pts=0;c.forEach(t=>{if(done.includes(t.id)){pts+=1;}else{const tot=t.sets||0;if(tot>1)pts+=Math.min(1,((_st[t.id])||0)/tot);}});return Math.round(pts/c.length*100);}
 // Missing protein is not zero. Keep a known subtotal without inventing macros.
@@ -1980,10 +2012,12 @@ function getSpillover(todayKey){
     const d=localDateFromKey(todayKey);d.setDate(d.getDate()-lb);
     const k=dKey(d);const ds=getDS(k);
     const dm=getDayMode(k);const p=getDayPlan(dm,k);
-    if(p.type==='rest'||(d.getDay()===6&&k!=='2026-09-26'))continue;
     const origWeek=Math.min(12,Math.max(1,Math.floor(calendarDaysBetween(k,questStartKey)/7)+1));
-    const wl=(p.workout||[]).filter(t=>!Array.isArray(ds._express)||ds._express.includes(t.id));
-    const allIncomplete=[...wl,...(p.bonuses||[]).filter(b=>k==='2026-09-26'&&b.id.startsWith('v33_d1_'))].filter(t=>!((ds.done||[]).includes(t.id))).map(t=>applyProg(t,origWeek));
+    // Only required work and optional tasks actually started are owed. History
+    // stays on the original day, so a task rolls forward once without losing sets.
+    const optionalStarted=(p.bonuses||[]).filter(t=>(ds.sets||{})[t.id]>0||(k==='2026-09-26'&&t.id.startsWith('v33_d1_')));
+    const allIncomplete=[...requiredTasks(p,ds),...optionalStarted]
+      .filter(t=>!(ds.done||[]).includes(t.id)).map(t=>applyProg(t,origWeek));
     if(allIncomplete.length>0){
       allIncomplete.forEach(t=>{results.push({...t,_sf:k,_sl:dayLabel(lb)});});
     }
@@ -2556,7 +2590,7 @@ function renderWeekDaysRow(){
     const d=new Date(weekStart);d.setDate(weekStart.getDate()+i);
     const k=dKey(d);const dm=getDayMode(k);const p=getDayPlan(dm,k);
     const beforeStart=!!(loadS()._qs&&k<loadS()._qs);
-    const pct=beforeStart?0:calcPct(getDS(k).done||[],p,getDS(k));const isCurr=dKey(d)===dKey(currentDate);
+    const pct=beforeStart?0:dayClear(k,p).pct;const isCurr=dKey(d)===dKey(currentDate);
     const cell=document.createElement('div');
     cell.className='mini-day'+(isCurr?' active-day':!beforeStart&&pct===100?' done-day':'');
     cell.innerHTML=`<div class="mini-day-n">${['S','M','T','W','T','F','S'][i]}</div><div class="mini-day-p">${pct>0?pct+'%':'·'}</div>`;
@@ -2650,7 +2684,7 @@ function renderDay(){
   // Show mode indicator + switch button if needed
   const modeTag=`<span style="font-size:0.34rem;color:${dayMode==='home'?'#4488ff':'#ffaa00'};margin-left:6px;cursor:pointer;" onclick="switchDayMode('${key}')" title="Tap to switch this day's mode">${dayMode==='home'?'🏠 HOME':'✈️ TRAVEL'} ↺</span>`;
   document.getElementById('daySubTitle').innerHTML=p.label+modeTag;
-  const pct=calcPct(done,p,ds);const xp=calcXP(done,sets,p,ds.extras);
+  const clear=dayClear(key,p,ds),pct=clear.pct;const xp=calcXP(done,sets,p,ds.extras);
   document.getElementById('smcPct').textContent=pct+'%';document.getElementById('smcXp').textContent=xp;
   document.getElementById('smcStreak').textContent=calcStreak()+'🔥';document.getElementById('streakHeroCount').textContent=calcStreak();
   const today=new Date();today.setHours(0,0,0,0);let wxp=0;
@@ -2658,6 +2692,7 @@ function renderDay(){
   for(let i=0;i<7;i++){const d=new Date(viewedWeekStart);d.setDate(viewedWeekStart.getDate()+i);const kk=dKey(d);const dd=getDS(kk);const dm=getDayMode(kk);wxp+=calcXP(dd.done||[],dd.sets||{},getDayPlan(dm,kk),dd.extras);}
   document.getElementById('smcWkXp').textContent=wxp;
   document.getElementById('pgDay').style.width=pct+'%';document.getElementById('pgDayP').textContent=pct+'%';
+  renderDayMacros(clear);
   let wt=0,wc=0;const questStart=loadS()._qs;
   for(let i=0;i<7;i++){
     const d=new Date(viewedWeekStart);d.setDate(viewedWeekStart.getDate()+i);const dk=dKey(d);
@@ -2685,10 +2720,10 @@ function renderDay(){
   const cont=document.getElementById('dayContent');cont.innerHTML='';
   if(loadS()._generation===ACTIVE_GENERATION){
     const note=document.createElement('div');note.className='sec-block';note.style.cssText='padding:10px;color:#fff;font-family:system-ui,sans-serif;font-size:14px;line-height:1.4;';
-    if(key===RESTART_DATE){const title=document.createElement('strong');title.textContent='WORKOUT LOGGED';note.append(title);for(const move of p.workout){if(done.includes(move.id)){const row=document.createElement('p');row.textContent=move.name+' · '+move.rn;note.append(row);}}}
+    if(key===RESTART_DATE){note.textContent='Wednesday’s full plan is below. Your reported lifts are in Completed.';}
     else {note.textContent=p.type==='rest'?'Rest is part of the plan. Easy cardio is optional.':p.type==='abs'?'Follow the linked video as shown. The scheduled progression is a separate checklist item.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.';}
-    if(dayMode==='travel'&&(p.type==='kb'||(key>=RESTART_DATE&&key<=TRAVEL_KB_END&&(p.type==='abs'||dow===6)))){
-      const kb=document.createElement('button');kb.type='button';kb.className='today-btn';kb.style.marginTop='8px';
+    if(dayMode==='travel'&&p.type==='kb'){
+      const kb=document.createElement('button');kb.type='button';kb.className='today-btn';kb.style.cssText='display:block;margin-top:8px;';
       const enabled=travelKBEnabled(key,ds);kb.textContent=enabled?'TRAVEL KIT: KETTLEBELL':'TRAVEL KIT: BODYWEIGHT';kb.setAttribute('aria-pressed',String(enabled));
       kb.onclick=()=>{const d=getDS(key);if((d.done||[]).some(k=>k.startsWith('q61_'))||Object.entries(d.sets||{}).some(([k,n])=>k.startsWith('q61_')&&n>0)){showNotif('Keep today’s gear setting once you have logged a set.','pnk');return;}d._travelKB=!travelKBEnabled(key,d);d._mode='travel';setDS(key,d);renderAll();};note.append(kb);
     }
@@ -2699,11 +2734,9 @@ function renderDay(){
 
 
   // SPILLOVER
-  const allSpills=loadS()._generation===ACTIVE_GENERATION?[]:getSpillover(key);
-  const spills=allSpills.filter(t=>!(getDS(t._sf).done||[]).includes(t.id));
+  const spills=key<=localTodayKey()?getSpillover(key):[];
   if(spills.length){
     const sb=document.createElement('div');sb.className='spillover-block';
-    const dc=spills.filter(t=>(getDS(t._sf).done||[]).includes(t.id)).length;
     const spillRows=spills.map(t=>{
       const od=(getDS(t._sf).done||[]).includes(t.id);
       const origSets=getDS(t._sf).sets||{};
@@ -2728,12 +2761,13 @@ function renderDay(){
           <div class="tn" onclick="event.stopPropagation();toggleCue(this)" data-tn="${t.name}" data-help="${fullDetail.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" style="cursor:pointer;">${displayName}${subTag}${fullDetail?'<span class="cue-dot">?</span>':''} <span style="font-size:0.22rem;color:#cc8844">(${t._sl?.toUpperCase()})</span></div>
           <div class="td">${displayDetail}</div>
           ${setHtml}
+          ${t.link?`<a href="${t.link}" target="_blank" rel="noopener noreferrer" class="today-btn">▶ OPEN VIDEO</a>`:''}
           ${travelHint}
         </div>
         ${od?`<button class="uncheck-action" onclick="event.stopPropagation();toggleSpill('${t._sf}','${t.id}')">↩ UNCHECK</button>`:`<div class="txp">+${t.xp}XP</div>`}
       </div>`;
     }).join('');
-    sb.innerHTML=`<div class="spillover-hdr" onclick="toggleSec('spillSec')"><span class="spill-title">📋 UNFINISHED TASKS (${dc}/${spills.length})</span><span class="sec-arr" id="arr_spillSec">▼</span></div>
+    sb.innerHTML=`<div class="spillover-hdr" onclick="toggleSec('spillSec')"><span class="spill-title">📋 UNFINISHED TASKS (${spills.length})</span><span class="sec-arr" id="arr_spillSec">▼</span></div>
     <div class="spill-note">Complete these — they count toward their original day!</div>
     <div class="task-list" id="spillSec">${spillRows}</div>`;
     cont.appendChild(sb);
@@ -2747,7 +2781,7 @@ function renderDay(){
     if(p.bonuses&&p.bonuses.length)cont.appendChild(makeSection('⭐ BONUS TASKS','gold',p.bonuses,done,sets,true));
     cont.appendChild(makeExtraSection(key));
   }else{
-    if(p.workout&&p.workout.length){const _wl=ds._express;cont.appendChild(makeSection(Array.isArray(_wl)?'⚡ EXPRESS · 10–12 MIN':'⚡ WORKOUT','red',Array.isArray(_wl)?p.workout.filter(t=>_wl.includes(t.id)||t.id==='v50_oct1_second_reverse_lunge'||t.id==='v51_oct1_pull_remaining12'||t.id.startsWith('v52_oct2_')):p.workout,done,sets,false));}
+    if(p.workout&&p.workout.length){const _wl=ds._express;cont.appendChild(makeSection(Array.isArray(_wl)?'⚡ EXPRESS · 10–12 MIN':'⚡ WORKOUT','red',requiredTasks(p,ds),done,sets,false));}
     if(p.bonuses&&p.bonuses.length) cont.appendChild(makeSection('⭐ BONUS TASKS','gold',p.bonuses,done,sets,true));
     cont.appendChild(makeExtraSection(key));
   }
@@ -3148,13 +3182,39 @@ function renderFoodLedger(){
 // V47: additive nutrition coaching. Missing labels are never zero-fat days.
 const NUTRITION_START=RESTART_DATE;
 function nutritionDay(key){
- const ds=getDS(key),fs=ds.foods||[],protein=proteinSummary(fs),p=protein.p,tot=ds.foodTotals;
- const current=tot&&tot.itemCount===fs.length;
- const fatKnown=!!(fs.length>0&&(fs.every(f=>f.fat!=null&&Number.isFinite(+f.fat))||(current&&Number.isFinite(+tot.fat))));
- const calKnown=!!(fs.length>0&&(fs.every(f=>f.calories!=null&&String(f.calories).trim()!==''&&Number.isFinite(+f.calories)&&+f.calories>=0)||(current&&tot.calories!=null)));
- const fat=current&&Number.isFinite(+tot.fat)?+tot.fat:fs.reduce((n,f)=>n+(+f.fat||0),0);
- const calories=current&&tot.calories!=null?String(tot.calories):String(calcCals(fs));
- return {p,proteinKnown:protein.known,proteinPartial:protein.partial,fat,fatKnown,calKnown,calories,hasFood:fs.length>0,closed:p>=160};
+ const ds=getDS(key),fs=ds.foods||[],protein=proteinSummary(fs),supp=Number(calcSuppProt(key))||0,p=protein.p+supp,tot=ds.foodTotals;
+ const current=!!(fs.length&&tot&&tot.itemCount===fs.length);
+ const numeric=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(+x)&&+x>=0;
+ const calEntries=fs.filter(f=>numeric(f.calories)&&(+f.calories>0||f.category==='zero'));
+ const fatEntries=fs.filter(f=>numeric(f.fat));
+ const totalCal=current&&numeric(tot.calories),totalFat=current&&numeric(tot.fat);
+ const fatKnown=!!(totalFat||fs.length>0&&fatEntries.length===fs.length&&supp===0);
+ const calKnown=!!(totalCal||fs.length>0&&calEntries.length===fs.length&&supp===0);
+ const fat=totalFat?+tot.fat:fatEntries.reduce((n,f)=>n+Number(f.fat),0);
+ const calories=totalCal?+tot.calories:calEntries.reduce((n,f)=>n+Number(f.calories),0);
+ return {p,proteinKnown:protein.known||!fs.length&&supp>0,proteinPartial:protein.partial||supp>0,fat,fatKnown,calKnown,calories,hasFood:fs.length>0||supp>0,closed:p>=160};
+}
+function renderDayMacros({v,workout,proteinHit,caloriesHit,fatHit}){
+ const fmt=n=>Math.round(n).toLocaleString('en-US');
+ const amount=(known,n,unit)=>known?'~'+fmt(n)+unit:n>0?'≥'+fmt(n)+unit+' logged':v.hasFood?'Unknown':'Not logged';
+ const rows=[
+   ['Protein',v.proteinKnown?fmt(v.p)+'g':v.proteinPartial?'≥'+fmt(v.p)+'g logged':v.hasFood?'Unknown':'Not logged','160g target',v.p/160,proteinHit?'hit':''],
+   ['Calories',amount(v.calKnown,v.calories,''),'1,800–2,200 guide',v.calories/2200,caloriesHit?'hit':v.calories>2200?'over':''],
+   ['Fat',amount(v.fatKnown,v.fat,'g'),'~60g guide · 80g upper',v.fat/80,fatHit?'hit':v.fat>80?'over':'']
+ ];
+ const panel=document.getElementById('dayMacros');panel.replaceChildren();
+ for(const [name,value,goal,fill,state] of rows){
+   const row=document.createElement('div');row.className='macro-row';
+   const label=document.createElement('div');label.className='macro-label';
+   const strong=document.createElement('strong');strong.textContent=name;
+   const target=document.createElement('span');target.textContent=goal;
+   const num=document.createElement('div');num.className='macro-num '+state;num.textContent=value;
+   const track=document.createElement('div');track.className='macro-track';track.setAttribute('aria-hidden','true');
+   const ink=document.createElement('div');ink.className='macro-ink '+state;ink.style.width=Math.min(100,Math.max(0,fill*100))+'%';
+   label.append(strong,target);track.append(ink);row.append(label,num,track);panel.append(row);
+ }
+ const note=document.getElementById('dayClearNote');
+ note.textContent=workout===null?'Rest day · Day Clear is based on nutrition.':'Workout: '+Math.round(workout*100)+'% · Day Clear includes nutrition.';
 }
 function nutritionStreak(){
  const now=new Date();now.setHours(0,0,0,0);let n=0;
@@ -3393,7 +3453,7 @@ function calcAllTimeStats(){
     if(k.startsWith('_')||k<s._qs||k>localTodayKey())return;
     const ds=s[k];const dm=getDayMode(k);
     try{const p=getDayPlan(dm,k);
-    if(p.type!=='rest'&&calcPct(ds.done||[],p,ds)===100)perfectDays++;}catch(e){}
+    if(dayClear(k,p,ds).pct===100)perfectDays++;}catch(e){}
   });
   return{totalXP,totalCoins,totalProtein:Math.round(totalProtein),bestStreak,bestWeekXP,bestWeekNum,totalWorkoutDays,perfectDays,perfect100,currentWeek:qw};
 }
@@ -4218,7 +4278,7 @@ function calcNutritionGrade(foods){
 
 function logFood(){} // legacy stub
 function delFood(i){
-  const key=dKey(currentDate);const ds=getDS(key);ds.foods.splice(i,1);setDS(key,ds);renderFoodLog();renderProtBar();
+  const key=dKey(currentDate);const ds=getDS(key);ds.foods.splice(i,1);setDS(key,ds);renderAll();
 }
 
 // ================================================================
@@ -4530,7 +4590,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLoc
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=66;
+const APP_VERSION=67;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
@@ -4742,7 +4802,7 @@ window.HOWTO_CUES={
   PULLUPSETS:['Hang with an active shoulder and secure grip.','Pull elbows to ribs, chin over bar, descend slowly.','Feel lats; stop before form breaks.','Do not swing or grind to failure.'],
   HIGHINTENSITYINTERVALFINISHER:['Set an open floor area; stand with knees soft.','For each burpee, put hands down, step or hop feet back, then return to standing.','Feel whole-body conditioning, not a low-back pinch.','Do not rush broken reps or continue if form fails.']
 };
-window.howtoKey=function(raw){let k=cueKey(raw).replace(/^OPTIONALEXTRASET/,'').replace(/^OPTIONAL/,'');if(k==='2EASYPULLUPSETS')return 'PULLUPSETS';if(k.includes('ABWHEEL'))return 'ABWHEEL';if(k.includes('PRONEYTW'))return 'PRONEYTW';if(k.includes('SEATEDVTUCKS'))return k.includes('SUITCASES')?'SEATEDVTUCKSSUITCASES':'SEATEDVTUCKS';if(k.includes('PULLUPS'))return 'PULLUPS';if(k.includes('PRONESWIMMERS'))return 'PRONESWIMMERS';if(k.includes('PULLUPSETS'))return 'PULLUPSETS';if(k.includes('HOLLOW'))return 'HOLLOWHOLD';if(k.includes('SINGLELEGKBRDL'))return 'SINGLELEGKBRDL';if(k.includes('SLOWSINGLELEGHINGE'))return 'SLOWSINGLELEGHINGE';if(k.includes('OVERHEADKBPRESS'))return 'OVERHEADKBPRESS';if(k.includes('BODYWEIGHTHIPHINGE'))return 'BODYWEIGHTHIPHINGE';if(k.includes('KETTLEBELLSWING'))return 'KETTLEBELLSWING';if(k.includes('PLANK')&&k.includes('SIDE'))return 'SIDEPLANK';if(k.includes('PLANK'))return 'PLANKHOLD';if(k.includes('ROPE')&&k.includes('EASY'))return k.includes('SHADOW')?'EASYSHADOWROPE':'EASYJUMPROPE';return k;};
+window.howtoKey=function(raw){let k=cueKey(raw).replace(/^OPTIONALEXTRASET/,'').replace(/^OPTIONAL/,'');if(k==='2EASYPULLUPSETS')return 'PULLUPSETS';if(k.includes('ABWHEEL'))return 'ABWHEEL';if(k.includes('PRONEYTW'))return 'PRONEYTW';if(k.includes('SEATEDVTUCKS'))return k.includes('SUITCASES')?'SEATEDVTUCKSSUITCASES':'SEATEDVTUCKS';if(k.includes('PULLUPS'))return 'PULLUPS';if(k.includes('PRONESWIMMERS'))return 'PRONESWIMMERS';if(k.includes('PULLUPSETS'))return 'PULLUPSETS';if(k.includes('HOLLOW'))return 'HOLLOWHOLD';if(k.includes('SINGLELEGKBRDL')||k.includes('SINGLELEGKETTLEBELLRDL')||k==='SINGLELEGRDL')return 'SINGLELEGKBRDL';if(k.includes('SLOWSINGLELEGHINGE'))return 'SLOWSINGLELEGHINGE';if(k.includes('OVERHEADKBPRESS'))return 'OVERHEADKBPRESS';if(k.includes('BODYWEIGHTHIPHINGE'))return 'BODYWEIGHTHIPHINGE';if(k.includes('KETTLEBELLSWING'))return 'KETTLEBELLSWING';if(k.includes('PLANK')&&k.includes('SIDE'))return 'SIDEPLANK';if(k.includes('PLANK'))return 'PLANKHOLD';if(k.includes('ROPE')&&k.includes('EASY'))return k.includes('SHADOW')?'EASYSHADOWROPE':'EASYJUMPROPE';return k;};
 function toggleCue(el){
   const row=el.closest('.task-row');if(!row)return;
   const old=row.querySelector('.cue-box');if(old){old.remove();return;}
