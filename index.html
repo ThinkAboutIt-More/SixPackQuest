@@ -1843,6 +1843,8 @@ let mode=localStorage.getItem('spq_reset_mode_v61')||'home';
 let currentDate=new Date();currentDate.setHours(0,0,0,0);
 const dKey=d=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return`${y}-${m}-${dd}`;};
 const RESTART_DATE="2026-12-23";
+const TRAVEL_KB_END="2026-12-26";
+const travelKBEnabled=(key,ds)=>ds._travelKB??(key>=RESTART_DATE&&key<=TRAVEL_KB_END);
 const ACTIVE_GENERATION="quest-2026-12-23";
 const loadS=()=>{try{return JSON.parse(localStorage.getItem('spq_reset_v61')||'{}')}catch(e){return{}}};
 const saveS=s=>{localStorage.setItem('spq_reset_v61',JSON.stringify(s));try{cloudPush();}catch(e){}};
@@ -1888,11 +1890,14 @@ function getDayPlan(dayMode,key){if(loadS()._qs===RESTART_DATE&&key>=RESTART_DAT
 function questRestartPlan(md,key){
   const home=md==='home', dow=new Date(key+'T12:00:00').getDay(), day=PLAN[md][dow];
   const task=(id,name,detail,sets,rn,xp=14)=>({id,name,detail,sets,rn,xp});
+  const ds=getDS(key), travelKB=travelKBEnabled(key,ds), kb=home||travelKB;
+  const kbRdl=task('q61_leg','SINGLE-LEG KETTLEBELL RDL','Use a manageable kettlebell. Keep a soft knee and square hips. Use a bodyweight hinge if balance is off.',2,'8 per leg');
+  const kbSwing=task('q61_swing','TWO-HAND KETTLEBELL SWING','Crisp hip snap, not a squat or arm raise. Stop before speed or form drops; use a controlled kettlebell hinge instead if you are rusty.',2,'12 total');
   if(key===RESTART_DATE){
-    const logged=getDS(key)._kickoffMoves||[];
-    return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses:[],workout:logged.map(t=>({...task(t.id,t.name,'Session reported on Day 1; weight and set breakdown not reported.',1,t.reps+' per arm'),reportOnly:true}))};
+    const logged=ds._kickoffMoves||[];
+    const bonuses=!home&&travelKB?[kbRdl,kbSwing]:[];
+    return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses,workout:logged.map(t=>({...task(t.id,t.name,'Session reported on Day 1; weight and set breakdown not reported.',1,t.reps+' per arm'),reportOnly:true}))};
   }
-  const kb=home||!!getDS(key)._travelKB;
   const week=Math.max(1,Math.min(12,1+Math.floor((Date.parse(key+'T00:00:00Z')-Date.parse(RESTART_DATE+'T00:00:00Z'))/604800000)));
   const phase=week>=9?{name:'LIGHT-LOAD CURL-UP',at:'WEEKS 9–12',cue:'Hold a small water bottle (about 1 lb) at your upper chest, not your usual kettlebell. No load available: keep the long-lever version.'}:week>=5?{name:'LONG-LEVER CURL-UP',at:'WEEKS 5–8',cue:'Hold your arms a little farther from your chest, reaching toward your ears without tugging your head. A short reach is fine.'}:week>=3?{name:'SLOW-LOWER CURL-UP',at:'WEEKS 3–4',cue:'Arms crossed over your chest. Lift without momentum and take two seconds to lower each rep.'}:{name:'CONTROLLED CURL-UP',at:'WEEKS 1–2',cue:'Feet planted and arms across your chest. Exhale and lift your shoulder blades, then lower with control.'};
   const video={...task('q61_video','PAMELA REIF · 15-MIN AB VIDEO','Do the full follow-along video as shown.',1,'15 minutes',22),link:'https://www.youtube.com/watch?v=EfJ4aB_enVE'};
@@ -1902,7 +1907,7 @@ function questRestartPlan(md,key){
   const carry=task('q61_carry','SUITCASE CARRY','Stand tall and do not lean. Use a manageable kettlebell, switch hands, and keep your steps controlled.',1,'30 seconds per side',12);
   const press=task('q61_press','KETTLEBELL OVERHEAD PRESS','Press without leaning back. Use a manageable kettlebell and stop with two clean reps left.',2,'8 per arm',14);
   const curl=task('q61_curl','KETTLEBELL CURL','Hold the horns with both hands. Use the bell only if you can keep your elbows still and avoid swinging.',2,'10 total',12);
-  if(dow===2||dow===4)return {...day,type:'abs',label:'ABS · '+phase.at,workout:[video,abProgress],bonuses:[easy,sauna]};
+  if(dow===2||dow===4)return {...day,type:'abs',label:'ABS · '+phase.at,workout:[video,abProgress],bonuses:[easy,...(!home&&key>=RESTART_DATE&&key<=TRAVEL_KB_END&&travelKB?[carry]:[]),sauna]};
   if(dow===0)return {...day,type:'rest',label:'SUNDAY · REST',workout:[],bonuses:[easy,sauna]};
   if(dow===6){
     const satPush=task('q61_sat_push','PUSH-UPS','Optional. Use the floor or a stable incline, stopping with two clean reps left.',2,'8 total');
@@ -1918,7 +1923,7 @@ function questRestartPlan(md,key){
     :task('q61_row','PRONE Y-T-W','Floor shoulder and upper-back work. Eight clean reps per shape; this is not the same loading as a row. No furniture or doorway setup.',2,'8 per shape');
   const pull=task('q61_pull','PULL-UPS','Use your secure home pull-up bar. Use safe assistance if needed and avoid grinding. If there is no bar, do the rows instead.',2,'5 total');
   const swing=kb
-    ?task('q61_swing','TWO-HAND KETTLEBELL SWING','Crisp hip snap, not a squat or arm raise. Stop before speed or form drops; use a controlled kettlebell hinge instead if you are rusty.',2,'12 total')
+    ?kbSwing
     :task('q61_swing',dow===3?'GLUTE BRIDGE':'BODYWEIGHT HIP HINGE','Controlled tempo. No weight or gym required.',2,'12 total');
   const lunge=task('q61_lunge','REVERSE LUNGE','Keep a steady stance and drive through the whole front foot.',2,'8 per leg');
   let core=dow===3
@@ -2670,10 +2675,10 @@ function renderDay(){
     const note=document.createElement('div');note.className='sec-block';note.style.cssText='padding:10px;color:#fff;font-family:system-ui,sans-serif;font-size:14px;line-height:1.4;';
     if(key===RESTART_DATE){const title=document.createElement('strong');title.textContent='WORKOUT LOGGED';note.append(title);for(const move of p.workout){if(done.includes(move.id)){const row=document.createElement('p');row.textContent=move.name+' · '+move.rn;note.append(row);}}}
     else {note.textContent=p.type==='rest'?'Rest is part of the plan. Easy cardio is optional.':p.type==='abs'?'Follow the linked video as shown. The scheduled progression is a separate checklist item.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.';}
-    if(key!==RESTART_DATE&&dayMode==='travel'&&p.type==='kb'){
+    if(dayMode==='travel'&&(p.type==='kb'||(key>=RESTART_DATE&&key<=TRAVEL_KB_END&&(p.type==='abs'||dow===6)))){
       const kb=document.createElement('button');kb.type='button';kb.className='today-btn';kb.style.marginTop='8px';
-      kb.textContent=ds._travelKB?'TRAVEL KIT: KETTLEBELL':'TRAVEL KIT: BODYWEIGHT';kb.setAttribute('aria-pressed',String(!!ds._travelKB));
-      kb.onclick=()=>{const d=getDS(key);if((d.done||[]).some(k=>k.startsWith('q61_'))||Object.entries(d.sets||{}).some(([k,n])=>k.startsWith('q61_')&&n>0)){showNotif('Keep today’s gear setting once you have logged a set.','pnk');return;}d._travelKB=!d._travelKB;d._mode='travel';setDS(key,d);renderAll();};note.append(kb);
+      const enabled=travelKBEnabled(key,ds);kb.textContent=enabled?'TRAVEL KIT: KETTLEBELL':'TRAVEL KIT: BODYWEIGHT';kb.setAttribute('aria-pressed',String(enabled));
+      kb.onclick=()=>{const d=getDS(key);if((d.done||[]).some(k=>k.startsWith('q61_'))||Object.entries(d.sets||{}).some(([k,n])=>k.startsWith('q61_')&&n>0)){showNotif('Keep today’s gear setting once you have logged a set.','pnk');return;}d._travelKB=!travelKBEnabled(key,d);d._mode='travel';setDS(key,d);renderAll();};note.append(kb);
     }
     const progression=p.workout.find(t=>t.phase);if(progression){const cue=document.createElement('p');cue.textContent='Progression: '+progression.detail;note.append(cue);}
 
@@ -4504,7 +4509,7 @@ setInterval(renderAll,60000);
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=64;
+const APP_VERSION=65;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
