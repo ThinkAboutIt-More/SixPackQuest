@@ -1908,7 +1908,23 @@ function lockInCards(key){
   else holds=v33Task('v56_holds_'+key,'⭐ LOCK-IN: 5 MIN HOLDS','5 minutes of holds combined, on top of the workout. Plank 2 sets of 50 seconds, hollow hold 2 sets of 50 seconds, side plank 2 sets of 25 seconds per side. Pauses are fine. Not a miss.',1,'5 min total',25);
   return [push,holds];
 }
-function getDayPlan(dayMode,key){if(loadS()._qs===RESTART_DATE&&key>=RESTART_DATE)return questRestartPlan(dayMode,key);const p=getDayPlanBase(dayMode,key);const c=lockInCards(key);return c.length?{...p,bonuses:[...(p.bonuses||[]),...c]}:p;}
+function getDayPlan(dayMode,key){
+  if(loadS()._qs===RESTART_DATE&&key>=RESTART_DATE){
+    const p=questRestartPlan(dayMode,key);
+    if(key>='2026-12-24'&&key<='2026-12-26'){
+      const kb=dayMode==='home'||travelKBEnabled(key,getDS(key));
+      if(kb){
+        const bonuses=[];
+        const hasGoblet=(p.workout||[]).some(t=>/GOBLET SQUAT/i.test(t.name));
+        if(!hasGoblet)bonuses.push({id:'q72_daily_goblet_'+key,name:'OPTIONAL GOBLET SQUATS',detail:'Optional light extra: 1 controlled set of 8. Use your usual 35 lb bell only if every rep stays crisp; otherwise use bodyweight. Stop with 2 clean reps left. Skip if your legs are sore, you feel tired, or your form gets loose. Not a miss.',sets:1,rn:'8 total',xp:10});
+        bonuses.push({id:'q72_daily_halo_'+key,name:'OPTIONAL HALOS',detail:'Optional shoulder warm-up: 1 set of 5 slow circles each direction. Use a very light kettlebell only if it feels easy and pain-free; if your available bell is too heavy, do the circles unloaded or skip. Keep your ribs down and stop if anything pinches. Not a miss.',sets:1,rn:'5 per direction',xp:10});
+        return {...p,bonuses:[...(p.bonuses||[]),...bonuses]};
+      }
+    }
+    return p;
+  }
+  const p=getDayPlanBase(dayMode,key);const c=lockInCards(key);return c.length?{...p,bonuses:[...(p.bonuses||[]),...c]}:p;
+}
 function questRestartPlan(md,key){
   const home=md==='home', dow=new Date(key+'T12:00:00').getDay(), day=PLAN[md][dow];
   const task=(id,name,detail,sets,rn,xp=14)=>({id,name,detail,sets,rn,xp});
@@ -4594,7 +4610,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLoc
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=71;
+const APP_VERSION=72;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
