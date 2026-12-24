@@ -1202,15 +1202,14 @@ function getTodayQuote(){
   // Narrative unlocks by quest week, never by the calendar's epoch-day index.
   const week=getQW();
   const eligible=DAILY_QUOTES.filter((q,i)=>!(i===10||i===11||i===18||i===21||i===20) || week>=12);
-  const start=loadS()._qs||dKey(new Date());
-  const questDay=Math.max(0,Math.round((Date.UTC(...dKey(new Date()).split('-').map((n,i)=>i===1?+n-1:+n))-Date.UTC(...start.split('-').map((n,i)=>i===1?+n-1:+n)))/86400000));
+  const today=localTodayKey();
+  const questDay=Math.max(0,calendarDaysBetween(today,loadS()._qs||today));
   return eligible[questDay%eligible.length];
 }
 
 let pmTyping=null;
 function showDailyMessage(){
-  const d=new Date();
-  const today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const today=localTodayKey();
   if(sessionStorage.getItem('_msgShown')===today)return;
   sessionStorage.setItem('_msgShown',today);
 
@@ -1280,11 +1279,10 @@ const HIDDEN_REWARDS=[
   {type:'nothing',label:'EMPTY... KEEP TRYING!',sfx:()=>tone(200,'square',.2,.1)},
 ];
 
-function setupHiddenBlocks(){
+function setupHiddenBlocks(today=localTodayKey()){
   // Remove old blocks
   document.querySelectorAll('.q-block').forEach(b=>b.remove());
 
-  const today=new Date().toISOString().split('T')[0];
   const s=loadS();
   const found=s['_hb_'+today]||[];
 
@@ -1840,8 +1838,19 @@ const BOSSES=[
 // STATE
 // ================================================================
 let mode=localStorage.getItem('spq_reset_mode_v61')||'home';
-let currentDate=new Date();currentDate.setHours(0,0,0,0);
 const dKey=d=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return`${y}-${m}-${dd}`;};
+const localTodayKey=(now=new Date())=>dKey(now);
+const localDateFromKey=key=>new Date(key+'T12:00:00');
+// Use UTC only to measure distance between date labels, never to choose today.
+const calendarDaysBetween=(later,earlier)=>(Date.parse(later+'T00:00:00Z')-Date.parse(earlier+'T00:00:00Z'))/86400000;
+let selectedDayKey=null; // null follows the device's current local day
+let currentDate=localDateFromKey(localTodayKey());
+let lastRenderedTodayKey=null;
+function displayedDayKey(today,selection,start){
+  const day=selection||today;
+  return start&&day<start?start:day;
+}
+function selectDay(key){selectedDayKey=key===localTodayKey()?null:key;renderAll();}
 const RESTART_DATE="2026-12-23";
 const TRAVEL_KB_END="2026-12-26";
 const travelKBEnabled=(key,ds)=>ds._travelKB??(key>=RESTART_DATE&&key<=TRAVEL_KB_END);
@@ -1898,7 +1907,7 @@ function questRestartPlan(md,key){
     const bonuses=!home&&travelKB?[kbRdl,kbSwing]:[];
     return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses,workout:logged.map(t=>({...task(t.id,t.name,'Session reported on Day 1; weight and set breakdown not reported.',1,t.reps+' per arm'),reportOnly:true}))};
   }
-  const week=Math.max(1,Math.min(12,1+Math.floor((Date.parse(key+'T00:00:00Z')-Date.parse(RESTART_DATE+'T00:00:00Z'))/604800000)));
+  const week=Math.max(1,Math.min(12,1+Math.floor(calendarDaysBetween(key,RESTART_DATE)/7)));
   const phase=week>=9?{name:'LIGHT-LOAD CURL-UP',at:'WEEKS 9–12',cue:'Hold a small water bottle (about 1 lb) at your upper chest, not your usual kettlebell. No load available: keep the long-lever version.'}:week>=5?{name:'LONG-LEVER CURL-UP',at:'WEEKS 5–8',cue:'Hold your arms a little farther from your chest, reaching toward your ears without tugging your head. A short reach is fine.'}:week>=3?{name:'SLOW-LOWER CURL-UP',at:'WEEKS 3–4',cue:'Arms crossed over your chest. Lift without momentum and take two seconds to lower each rep.'}:{name:'CONTROLLED CURL-UP',at:'WEEKS 1–2',cue:'Feet planted and arms across your chest. Exhale and lift your shoulder blades, then lower with control.'};
   const video={...task('q61_video','PAMELA REIF · 15-MIN AB VIDEO','Do the full follow-along video as shown.',1,'15 minutes',22),link:'https://www.youtube.com/watch?v=EfJ4aB_enVE'};
   const abProgress={...task('q64_ab_progress',phase.name+' · '+phase.at,'Separate from the video. Do 6 controlled reps. '+phase.cue+' Move up after two clean, pain-free sessions at the previous version; repeat a step if needed. Stop if a move hurts.',1,'6 controlled reps'),phase};
@@ -1959,10 +1968,8 @@ function checkPause(){const today=new Date();today.setHours(0,0,0,0);const s=loa
 function getSpillover(todayKey){
   const results=[];
   const s=loadS();
-  const questStart=s._qs?new Date(s._qs+'T12:00:00'):new Date();
-  questStart.setHours(0,0,0,0);
-  const today=new Date(todayKey+'T12:00:00');
-  const maxDays=Math.floor((today-questStart)/86400000);
+  const questStartKey=s._qs||localTodayKey();
+  const maxDays=calendarDaysBetween(todayKey,questStartKey);
   function dayLabel(lb){
     if(lb===1)return'Yesterday';
     if(lb<8)return lb+' Days Ago';
@@ -1970,12 +1977,11 @@ function getSpillover(todayKey){
     return w+' Week'+(w>1?'s':'')+' Ago'+(d?' + '+d+' Day'+(d>1?'s':''):'');
   }
   for(let lb=1;lb<=maxDays;lb++){
-    const d=new Date(todayKey+'T12:00:00');d.setDate(d.getDate()-lb);
-    if(d<questStart)continue;
+    const d=localDateFromKey(todayKey);d.setDate(d.getDate()-lb);
     const k=dKey(d);const ds=getDS(k);
     const dm=getDayMode(k);const p=getDayPlan(dm,k);
     if(p.type==='rest'||(d.getDay()===6&&k!=='2026-09-26'))continue;
-    const origWeek=Math.min(12,Math.max(1,Math.floor((d-questStart)/(7*86400000))+1));
+    const origWeek=Math.min(12,Math.max(1,Math.floor(calendarDaysBetween(k,questStartKey)/7)+1));
     const wl=(p.workout||[]).filter(t=>!Array.isArray(ds._express)||ds._express.includes(t.id));
     const allIncomplete=[...wl,...(p.bonuses||[]).filter(b=>k==='2026-09-26'&&b.id.startsWith('v33_d1_'))].filter(t=>!((ds.done||[]).includes(t.id))).map(t=>applyProg(t,origWeek));
     if(allIncomplete.length>0){
@@ -1984,7 +1990,7 @@ function getSpillover(todayKey){
   }
   return results;
 }
-function getQW(){const s=loadS();if(!s._qs)return 1;const today=dKey(new Date());const epoch=k=>Date.UTC(...k.split('-').map((n,i)=>i===1?+n-1:+n));return Math.min(12,Math.max(1,Math.floor((epoch(today)-epoch(s._qs))/(7*86400000))+1));}
+function getQW(){const s=loadS();if(!s._qs)return 1;return Math.min(12,Math.max(1,Math.floor(calendarDaysBetween(localTodayKey(),s._qs)/7)+1));}
 
 // ================================================================
 // WEEK PROGRESSION — scales targets every 3 weeks
@@ -2086,6 +2092,12 @@ function renderHydration(key){
 // RENDER ALL
 // ================================================================
 function renderAll(){
+  const today=localTodayKey();
+  currentDate=localDateFromKey(displayedDayKey(today,selectedDayKey,loadS()._qs));
+  if(today!==lastRenderedTodayKey){
+    lastRenderedTodayKey=today;
+    setupHiddenBlocks(today);
+  }
   drawMario(false);
   renderHUD();
   renderWorldMap();
@@ -2106,7 +2118,7 @@ function renderHUD(){
 
 function renderWorldMap(){
   const el=document.getElementById('worldMap');el.innerHTML='';
-  const s=loadS();if(!s._qs){s._qs=dKey(new Date());saveS(s);}
+  const s=loadS();if(!s._qs){s._qs=localTodayKey();saveS(s);}
   const cw=getQW();
   const WORLD_EMOJIS=['🌿','🌊','🌋','⭐','👻','🪸','⭐','🌙','⛰️','⭐','❄️','🏰'];
   for(let w=1;w<=12;w++){
@@ -2507,7 +2519,7 @@ function closeBossCard(){
 function renderPowerupBar(){
   const track=document.getElementById('puTrack');track.innerHTML='';
   const s=loadS();if(!s._qs)return;
-  const days=Math.min(84,Math.floor((new Date()-new Date(s._qs+'T12:00:00'))/86400000)+1);
+  const days=Math.min(84,Math.max(0,calendarDaysBetween(localTodayKey(),s._qs)+1));
   const pus=[{at:7,type:'mushroom'},{at:21,type:'star'},{at:28,type:'mushroom'},{at:42,type:'star'},{at:56,type:'mushroom'},{at:70,type:'star'},{at:84,type:'pink'}];
   // Map each milestone to its single closest segment
   const milestoneSegs={};
@@ -2548,7 +2560,7 @@ function renderWeekDaysRow(){
     const cell=document.createElement('div');
     cell.className='mini-day'+(isCurr?' active-day':!beforeStart&&pct===100?' done-day':'');
     cell.innerHTML=`<div class="mini-day-n">${['S','M','T','W','T','F','S'][i]}</div><div class="mini-day-p">${pct>0?pct+'%':'·'}</div>`;
-    cell.onclick=()=>{if(beforeStart){showNotif('⛔ QUEST STARTS '+loadS()._qs,'pnk');return;}currentDate=new Date(d);renderAll();};
+    cell.onclick=()=>{if(beforeStart){showNotif('⛔ QUEST STARTS '+loadS()._qs,'pnk');return;}selectDay(k);};
     el.appendChild(cell);
   }
 }
@@ -2660,13 +2672,13 @@ function renderDay(){
   document.getElementById('weekHeroCount').textContent=wpct+'%';
   const todayStart=new Date();todayStart.setHours(0,0,0,0);
   const thisWeekStart=new Date(todayStart);thisWeekStart.setDate(todayStart.getDate()-todayStart.getDay());
-  const diffWeeks=Math.round((viewedWeekStart-thisWeekStart)/(7*86400000));
+  const diffWeeks=calendarDaysBetween(dKey(viewedWeekStart),dKey(thisWeekStart))/7;
   document.getElementById('pgWkLbl').textContent=diffWeeks===0?'THIS WEEK':diffWeeks===-1?'LAST WEEK':`${Math.abs(diffWeeks)}W AGO`;
   document.getElementById('weekHeroLabel').textContent=(diffWeeks===0?'THIS WEEK':diffWeeks===-1?'LAST WEEK':'VIEWED WEEK')+' COMPLETE';
   const qw=getQW();
   renderHydration(key);
 
-  const todayKey=dKey(new Date());
+  const todayKey=localTodayKey();
   const isToday=key===todayKey;
   document.getElementById('smcPctLbl').textContent=isToday?'TODAY':DNAMES[dow].slice(0,3);
 
@@ -2750,7 +2762,7 @@ function concisePrescription(t,name,key){
   let load='';
   if(t.id.startsWith('q61_'))return t.reportOnly?rn:amount;
   if(/KETTLEBELL|\bKB\b|GOBLET/.test(n)&&!/BODYWEIGHT|HIP HINGE|SHADOW/.test(n)){
-    const start=loadS()._qs;const w=start?Math.max(1,Math.floor((new Date(key+'T12:00:00')-new Date(start+'T12:00:00'))/604800000)+1):getQW();
+    const start=loadS()._qs;const w=start?Math.max(1,Math.floor(calendarDaysBetween(key,start)/7)+1):getQW();
     load=/SWING|GOBLET/.test(n)?(w>=4?'40lb':'35lb'):'35lb';
   }
   return amount+(load?' · '+load:'');
@@ -3332,8 +3344,13 @@ function dismissPause(){document.getElementById('pauseOvl').classList.remove('sh
 let mjump=false;
 function marioJump(){if(mjump)return;jumpSfx();mjump=true;drawMario(true);spawnEasterText(['IT\'S-A ME, PAKALU!','MAMA MIA!','LET\'S-A GO!','WAHOOOO!'][Math.floor(Math.random()*4)],50+Math.random()*200,90);setTimeout(()=>{drawMario(false);mjump=false;},400);}
 
-function changeDay(d){const nd=new Date(currentDate);nd.setDate(nd.getDate()+d);const _s=loadS();if(_s._qs){const _qs=new Date(_s._qs+'T12:00:00');_qs.setHours(0,0,0,0);const _nd=new Date(nd);_nd.setHours(0,0,0,0);if(_nd<_qs){showNotif('⛔ NO LOOKING BACK — THE QUEST STARTED TODAY','pnk');return;}}currentDate=nd;renderAll();}
-function goToday(){currentDate=new Date();currentDate.setHours(0,0,0,0);renderAll();}
+function changeDay(offset){
+  const d=new Date(currentDate);d.setDate(d.getDate()+offset);
+  const key=dKey(d),start=loadS()._qs;
+  if(start&&key<start){showNotif('⛔ NO LOOKING BACK — THE QUEST STARTED TODAY','pnk');return;}
+  selectDay(key);
+}
+function goToday(){selectedDayKey=null;renderAll();}
 // ── STATS / HALL OF STATS ────────────────────────────────────
 function calcWeekStats(w){
   const s=loadS();
@@ -3343,7 +3360,7 @@ function calcWeekStats(w){
   let xp=0,coreDone=0,coreTotal=0,activeDays=0,coins=0,protein=0;
   for(let i=0;i<7;i++){
     const d=new Date(start);d.setDate(start.getDate()+(w-1)*7+i);
-    if(dKey(d)>dKey(new Date()))continue;
+    if(dKey(d)>localTodayKey())continue;
     const k=dKey(d);const ds=getDS(k);
     const dm=getDayMode(k);const p=getDayPlan(dm,k);
     const ct=d.getDay()===6&&k!=='2026-09-26'?[]:getCoreT(p);
@@ -3373,7 +3390,7 @@ function calcAllTimeStats(){
   // Count perfect days only since this quest began.
   let perfectDays=0;
   Object.keys(s).forEach(k=>{
-    if(k.startsWith('_')||k<s._qs||k>dKey(new Date()))return;
+    if(k.startsWith('_')||k<s._qs||k>localTodayKey())return;
     const ds=s[k];const dm=getDayMode(k);
     try{const p=getDayPlan(dm,k);
     if(p.type!=='rest'&&calcPct(ds.done||[],p,ds)===100)perfectDays++;}catch(e){}
@@ -3491,7 +3508,7 @@ function checkForPR(taskId,sets,reps){
       const prev=prs[key]||{val:0,date:''};
       const val=key==='pullups'?(sets*reps):reps;
       if(val>prev.val){
-        prs[key]={val,date:dKey(new Date()),prev:prev.val};
+        prs[key]={val,date:localTodayKey(),prev:prev.val};
         savePRs(prs);newPR=true;
         setTimeout(()=>{
           spawnStars(8);
@@ -4394,7 +4411,7 @@ function genBgDecos(){['🪙','⭐'].forEach((e,i)=>{const c=document.createElem
 // INIT
 // ================================================================
 genClouds();genBgDecos();drawCastle();drawMario(false);
-const _s=loadS();if(!_s._qs){_s._qs=dKey(new Date());saveS(_s);}
+const _s=loadS();if(!_s._qs){_s._qs=localTodayKey();saveS(_s);}
 // Boss flags are one-way — once you beat a boss, it stays beaten
 
 // Scrub invalid supplement data from all days on every load
@@ -4423,17 +4440,21 @@ const _s=loadS();if(!_s._qs){_s._qs=dKey(new Date());saveS(_s);}
 renderAll();
 // Sync mode buttons to restored mode
 (function(){const hb=document.getElementById('homeBtn');const tb=document.getElementById('travelBtn');if(hb&&tb){hb.className='mode-btn'+(mode==='home'?' active':'');tb.className='mode-btn'+(mode==='travel'?' active':'');}})();
-setupHiddenBlocks();
 setTimeout(()=>{if(!document.body.classList.contains('quest-locked'))showDailyMessage();}, 800);
 document.addEventListener('click',()=>{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();},{once:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeBossCard();closeWorldMap();closeSyncPanel();closeStats();closeWeeklyRecap();closePR();closePhotoLog();}});
 window.addEventListener('resize',()=>{if(document.getElementById('smwMapOverlay').style.display!=='none')drawSMWMap();});
-setInterval(renderAll,60000);
+// An open or suspended home-screen app must catch up after midnight or travel.
+setInterval(()=>renderAll(),60000);
+function refreshLocalDay(){if(localTodayKey()!==lastRenderedTodayKey)renderAll();}
+window.addEventListener('focus',refreshLocalDay);
+window.addEventListener('pageshow',refreshLocalDay);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLocalDay();});
 
 // ── AUTOMATIONS ──────────────────────────────────────────────
 (function runAutomations(){
   const apiKey=getApiKey();if(!apiKey)return;
-  const key=dKey(new Date());
+  const key=localTodayKey();
   const ds=getDS(key);
   const hour=new Date().getHours();
   const prot=calcProt(ds.foods||[])+calcSuppProt(key);
@@ -4509,7 +4530,7 @@ setInterval(renderAll,60000);
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=65;
+const APP_VERSION=66;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
@@ -4890,7 +4911,6 @@ renderAll();
     const ok=await cloudSync(false);
     if(!ok){msg.textContent='This login could not open the private quest. Check your connection or contact support.';return false;}
     questAuthorized=true;
-    if(dKey(currentDate)<loadS()._qs)currentDate=new Date(loadS()._qs+'T12:00:00');
     document.getElementById('homeBtn').classList.toggle('active', mode==='home');
     document.getElementById('travelBtn').classList.toggle('active', mode==='travel');
     renderAll();
