@@ -1866,7 +1866,7 @@ function displayedDayKey(today,selection,start){
 }
 function selectDay(key){selectedDayKey=key===localTodayKey()?null:key;renderAll();}
 const RESTART_DATE="2026-12-23";
-const travelKBEnabled=(key,ds)=>ds._travelKB??(key===RESTART_DATE);
+cconst travelKBEnabled=(key,ds)=>ds._travelKB??true;
 const ACTIVE_GENERATION="quest-2026-12-23";
 const loadS=()=>{try{return JSON.parse(localStorage.getItem('spq_reset_v61')||'{}')}catch(e){return{}}};
 const saveS=s=>{localStorage.setItem('spq_reset_v61',JSON.stringify(s));try{cloudPush();}catch(e){}};
@@ -2722,11 +2722,7 @@ function renderDay(){
     const note=document.createElement('div');note.className='sec-block';note.style.cssText='padding:10px;color:#fff;font-family:system-ui,sans-serif;font-size:14px;line-height:1.4;';
     if(key===RESTART_DATE){note.textContent='Wednesday’s full plan is below. Your reported lifts are in Completed.';}
     else {note.textContent=p.type==='rest'?'Rest is part of the plan. Easy cardio is optional.':p.type==='abs'?'Follow the linked video as shown. The scheduled progression is a separate checklist item.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.';}
-    if(dayMode==='travel'&&p.type==='kb'){
-      const kb=document.createElement('button');kb.type='button';kb.className='today-btn';kb.style.cssText='display:block;margin-top:8px;';
-      const enabled=travelKBEnabled(key,ds);kb.textContent=enabled?'TRAVEL KIT: KETTLEBELL':'TRAVEL KIT: BODYWEIGHT';kb.setAttribute('aria-pressed',String(enabled));
-      kb.onclick=()=>{const d=getDS(key);if((d.done||[]).some(k=>k.startsWith('q61_'))||Object.entries(d.sets||{}).some(([k,n])=>k.startsWith('q61_')&&n>0)){showNotif('Keep today’s gear setting once you have logged a set.','pnk');return;}d._travelKB=!travelKBEnabled(key,d);d._mode='travel';setDS(key,d);renderAll();};note.append(kb);
-    }
+
     const progression=p.workout.find(t=>t.phase);if(progression){const cue=document.createElement('p');cue.textContent='Progression: '+progression.detail;note.append(cue);}
 
     cont.append(note);
@@ -4590,7 +4586,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLoc
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=67;
+const APP_VERSION=68
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
