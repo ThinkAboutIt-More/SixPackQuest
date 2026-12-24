@@ -629,7 +629,25 @@ button.chk,button.supp-check{padding:0;flex-shrink:0;cursor:pointer;color:inheri
 @media(min-width:1100px){body{max-width:1060px;margin:0 auto;}.hud-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;}}
 </style>
 </head>
-<body>
+<body class="quest-locked">
+<style>
+#questSignOut[hidden]{display:none!important}
+body.quest-locked > :not(#questLogin):not(style):not(script){display:none!important}
+#questLogin{display:none;box-sizing:border-box;max-width:440px;margin:12vh auto 0;padding:25px;border:3px solid #f8bc48;background:#160f18;color:#fff8d7;text-align:left;font:16px system-ui,sans-serif}
+body.quest-locked #questLogin{display:block} #questLogin h1{font:1.05rem 'Press Start 2P',monospace;line-height:1.6;color:#f9cd58} #questLogin form{text-align:left} #questLogin input,#questLogin button{font:inherit;width:100%;padding:10px;margin:5px 0 12px;box-sizing:border-box}
+#questLogin p{line-height:1.5} #questLogin label{display:block} #questSignOut{position:fixed;right:8px;bottom:7px;z-index:80;padding:5px 8px;background:#170c20;color:#edddbe;border:1px solid #704c91;font:13px system-ui,sans-serif}
+</style>
+<section id="questLogin" aria-labelledby="questLoginTitle">
+  <h1 id="questLoginTitle">PAKALU'S SIX PACK QUEST</h1>
+  <p>This quest is private. Sign in to see your training and food logs.</p>
+  <form id="questLoginForm">
+    <label for="questLoginEmail">Email</label><input id="questLoginEmail" type="email" required autocomplete="username">
+    <label for="questLoginPassword">Password</label><input id="questLoginPassword" type="password" required autocomplete="current-password">
+    <button id="questLoginButton" type="submit">OPEN MY QUEST</button>
+  </form>
+  <p id="questLoginMessage" role="status" aria-live="polite"></p>
+</section>
+<button type="button" id="questSignOut" hidden>SIGN OUT</button>
 
 <div class="sky-bg" id="skyBg"></div>
 <div class="bg-scene" id="bgScene"></div>
@@ -747,12 +765,12 @@ button.chk,button.supp-check{padding:0;flex-shrink:0;cursor:pointer;color:inheri
 
     <div id="syncMsg" style="font-family:'VT323',monospace;font-size:.72rem;min-height:1.2em;text-align:center;margin-bottom:8px;"></div>
     <div style="font-family:'Press Start 2P',monospace;font-size:0.22rem;color:#aaa;margin-bottom:6px;margin-top:4px;">AI COACH API KEY</div>
-    <div style="font-family:'VT323',monospace;font-size:.65rem;color:#555;margin-bottom:6px;">Paste your Anthropic API key to enable live AI coaching. Stored only on this device.</div>
+    <div style="font-family:'VT323',monospace;font-size:.65rem;color:#555;margin-bottom:6px;">Food coaching and logging are by text. This app does not send food or photos to an AI service.</div>
     <div style="display:flex;gap:4px;margin-bottom:6px;">
-      <input id="apiKeyInput" type="password" placeholder="sk-ant-..." style="flex:1;background:#0a0a0a;border:2px solid #333;color:#aaa;font-family:monospace;font-size:.65rem;padding:6px;box-sizing:border-box;" />
-      <button onclick="saveApiKey()" style="background:#003355;color:#44aaff;border:none;border-bottom:3px solid #001122;padding:6px 10px;font-family:'Press Start 2P',monospace;font-size:0.2rem;cursor:pointer;white-space:nowrap;">SAVE</button>
+      <input id="apiKeyInput" hidden type="password" placeholder="sk-ant-..." style="flex:1;background:#0a0a0a;border:2px solid #333;color:#aaa;font-family:monospace;font-size:.65rem;padding:6px;box-sizing:border-box;" />
+      <button onclick="saveApiKey()" hidden style="background:#003355;color:#44aaff;border:none;border-bottom:3px solid #001122;padding:6px 10px;font-family:'Press Start 2P',monospace;font-size:0.2rem;cursor:pointer;white-space:nowrap;">SAVE</button>
     </div>
-    <button onclick="testApiKey()" style="width:100%;background:#0a0a0a;color:#666;border:2px solid #222;border-bottom:3px solid #111;padding:6px;font-family:'Press Start 2P',monospace;font-size:0.2rem;cursor:pointer;margin-bottom:6px;" id="testApiBtn">🔌 TEST CONNECTION</button>
+    <button onclick="testApiKey()" hidden style="width:100%;background:#0a0a0a;color:#666;border:2px solid #222;border-bottom:3px solid #111;padding:6px;font-family:'Press Start 2P',monospace;font-size:0.2rem;cursor:pointer;margin-bottom:6px;" id="testApiBtn">🔌 TEST CONNECTION</button>
     <div id="apiKeyStatus" style="font-family:'VT323',monospace;font-size:.65rem;margin-bottom:12px;"></div>
 
     <button onclick="closeSyncPanel()" style="width:100%;background:#222;color:#888;border:none;border-bottom:3px solid #111;padding:6px;font-family:'Press Start 2P',monospace;font-size:0.22rem;cursor:pointer;">✕ CLOSE</button>
@@ -884,9 +902,9 @@ button.chk,button.supp-check{padding:0;flex-shrink:0;cursor:pointer;color:inheri
   </div>
   <div style="text-align:center;margin-bottom:7px;">
     <button class="today-btn" onclick="goToday()">▶ TODAY ◀</button>
-    <button class="today-btn" id="expressBtn" onclick="toggleExpress()" style="margin-left:6px;">⏱ 20-MIN DAY</button>
+    <button class="today-btn" id="expressBtn" onclick="toggleExpress()" style="margin-left:6px;">⏱ 10–12 MIN</button>
   </div>
-  <div class="streak-hero" role="status" aria-live="polite"><div class="streak-hero-label">🔥 QUEST STREAK</div><div class="streak-hero-main"><span id="streakHeroCount">0</span> <span class="streak-hero-unit">DAYS IN A ROW</span></div><div class="streak-hero-note">Day-clear streak. Planned recovery keeps it going.</div><div class="week-complete-stat"><div class="streak-hero-label" id="weekHeroLabel">WEEK COMPLETE</div><div class="streak-hero-main"><span id="weekHeroCount">0%</span></div><div class="streak-hero-note">Required work only. Partial sets count.</div></div></div>
+  <div class="streak-hero" role="status" aria-live="polite"><div class="streak-hero-label">🔥 QUEST STREAK</div><div class="streak-hero-main"><span id="streakHeroCount">0</span> <span class="streak-hero-unit">TRAINING DAYS</span></div><div class="streak-hero-note">Planned rest does not break your streak.</div><div class="week-complete-stat"><div class="streak-hero-label" id="weekHeroLabel">WEEK COMPLETE</div><div class="streak-hero-main"><span id="weekHeroCount">0%</span></div><div class="streak-hero-note">Required work only. Partial sets count.</div></div></div>
   <div class="stats-mini">
     <div class="smc"><span class="smc-l" id="smcPctLbl">TODAY</span><span class="smc-v" id="smcPct">0%</span></div>
     <div class="smc"><span class="smc-l">XP</span><span class="smc-v" id="smcXp">0</span></div>
@@ -1732,7 +1750,7 @@ for(const md of ['home','travel'])for(let day=0;day<=6;day++){
   }
 }
 // V54 safety: heat exposure is not a rep dose. Sauna is a flat 30 minutes, never the top of the old 30-60 range.
-for(const md of ['home','travel'])for(let day=0;day<=6;day++)for(const t of PLAN[md][day].bonuses||[]){if(/SAUNA/i.test(t.name))t.detail='30 min — boosts GH, cuts cortisol, accelerates recovery.';}
+for(const md of ['home','travel'])for(let day=0;day<=6;day++)for(const t of PLAN[md][day].bonuses||[]){if(/SAUNA/i.test(t.name))t.detail='Optional heat exposure; not a muscle or fat-loss requirement.';}
 // A legacy workout must remain on Sep 26 but its combined day-one bonus becomes checkable pieces.
 const legacyStart=dayMode=>[
  v33Task('v33_d1_squat','⭐ SQUATS','3 steady rounds × 12 squats.',3,'12',9),
@@ -1804,28 +1822,30 @@ function getBossSVG(week){
 
 // BOSS DATA + WEEK CASTLE ICONS
 const BOSSES=[
-  {week:1,name:'GOOMBOSS',castle:'\u{1F451}',world:'WORLD 1 — GOOMBA PLAINS',story:'The king of all Goombas marched out to stop day one. You walked right through him. Week 1 complete. You showed up every day. That\'s already more than most.',defeated:'GOOMBOSS DEFEATED!',motive:'The self-crowned King of Goombas has stomped these plains since before you could do a single pull-up. He thinks you\'re a tourist who quits by Wednesday. Show him what twelve weeks of showing up looks like.'},
-  {week:2,name:'PETEY PIRANHA',castle:'\u{1F337}',world:'WORLD 2 — PETEY\'S GARDEN',story:'Petey rooted himself in your meadow. Two weeks in, your body is already changing. Soreness dropping. Pull-ups getting easier. Petey wilts.',defeated:'PETEY PIRANHA DEFEATED!',motive:'Petey\'s roots run deep in this garden, and he\'s been feeding on skipped workouts and midnight snacks. He\'s sure you\'ll wilt. Water yourself instead — protein, sleep, reps — and watch him droop.'},
-  {week:3,name:'WHOMP KING',castle:'\u{1F5FF}',world:'WORLD 3 — WHOMP\'S CAVE',story:'The stone king tried to flatten your new habit. But you\'re building something real. Arms and shoulders visibly different. Week 3 belongs to you.',defeated:'WHOMP KING DEFEATED!',motive:'The Whomp King flattens anyone without a foundation. He heard you groan through week one\'s squats and placed his bet. Every plank, every showed-up day, cracks his stone a little more.'},
-  {week:4,name:'BOO',castle:'\u2B50',world:'WORLD 4 \u2605 BOO\'S BRIDGE',story:'A shy little Boo guarded the bridge. You crossed anyway, stronger every rep. Upper abs faintly showing. He covers his eyes and floats away.',defeated:'BOO DEFEATED — \u2605 STAR POWER UNLOCKED \u2605',motive:'Boo only moves when you look away. He haunts this bridge whispering that nobody\'s watching, so why bother? Someone\'s keeping score. You are. Cross without looking back.'},
-  {week:5,name:'BOOM BOOM',castle:'\u{1F4A5}',world:'WORLD 5 — BOOM BOOM\'S WOODS FORT',story:'Boom Boom guarded the dark woods. He bet you\'d quit. He lost. Your strength is real now. The kettlebell feels lighter. Boom Boom is shook.',defeated:'BOOM BOOM DEFEATED!',motive:'Boom Boom respects exactly one thing: momentum. He spins through these woods smashing anything that slows down. Skip a day and he knows. String them together and even his fists can\'t catch you.'},
-  {week:6,name:'GOOPER BLOOPER',castle:'\u{1F991}',world:'WORLD 6 — BLOOPER BAY',story:'Gooper Blooper inked the whole bay black. Look at you — visible recomposition, upper abs showing, back and arms popping. The tide turns.',defeated:'GOOPER BLOOPER DEFEATED — HALFWAY TO THE PRINCESS!',motive:'Gooper Blooper inked the whole bay black so nobody could see their own reflection. Yours is starting to scare him — the recomposition shows and the ink can\'t hide it. Halfway bosses hit hardest. Hit back.'},
-  {week:7,name:'KING BOB-OMB',castle:'\u2B50',world:'WORLD 7 \u2605 BOB-OMB HILL',story:'The King of Bob-ombs rolled down from his hill to stop you. 7 weeks in — abs without flexing. Athletic look locked. The king self-destructs.',defeated:'KING BOB-OMB DEFEATED — \u2605 UNSTOPPABLE \u2605',motive:'The King of Bob-ombs rolls downhill with a short fuse and a shorter memory. He forgot week one happened. He forgot every rep you banked. Remind him — light the fuse and don\'t be there when he blows.'},
-  {week:8,name:'KAMEK',castle:'\u{1F52E}',world:'WORLD 8 — KAMEK\'S MOON',story:'The wizard cursed your darkest week with doubt. His magic hits hard. You hit harder. Kamek never met someone who trained through hotel rooms and tour buses.',defeated:'KAMEK DEFEATED!',motive:'Kamek\'s magic can\'t touch muscle, so he casts the only spell that works on you: doubt. Plateaued. Peaked. Done. Eight weeks of evidence says his wand is out of charge.'},
-  {week:9,name:'DRY BOWSER',castle:'\u{1F480}',world:'WORLD 9 — THE DRY BONES LAIR',story:'Even bones climb out of the lava. Just like your life — always moving. You learned to train anywhere. Clear abs. Back pops.',defeated:'DRY BOWSER DEFEATED — 3 WEEKS LEFT!',motive:'Bowser\'s bones dragged themselves out of the lava for one reason: if you stop here, nobody ever knows how the story ends. Skeletons don\'t get tired. Neither do you. Keep moving.'},
-  {week:10,name:'BOWSER JR.',castle:'\u2B50',world:'WORLD 10 \u2605 AIRSHIP ARMADA',story:'The prince thinks he can stop you 2 weeks from the castle. Ten weeks of discipline. Ten weeks of proof. Junior cries back to daddy.',defeated:'BOWSER JR. DEFEATED — \u2605 FINAL STAR \u2605',motive:'Junior called daddy. Daddy said handle it. So the prince painted on his scariest grin and parked the whole armada in your sky. He\'s about to learn what ten weeks of discipline does to a kid who skips leg day.'},
-  {week:11,name:'KING BOO',castle:'\u2744\uFE0F',world:'WORLD 11 — KING BOO\'S ICE MANSION',story:'The King of Boos froze your final stretch in doubt. Eleven weeks built something doubt can\'t touch. The princess is one week away.',defeated:'KING BOO DEFEATED — FINAL WEEK UNLOCKED!',motive:'The King of Boos froze this mansion at the exact temperature of your last excuse. He\'s been saving it for week eleven, when you\'re tired enough to believe it. One more week of proof melts the whole place.'},
-  {week:12,name:'BOWSER',castle:'\u{1F3F0}',world:'WORLD 12 — BOWSER\'S FINAL CASTLE',story:'The final boss. He held her for 12 weeks believing you\'d never make it. 12 weeks ago you had never worked out seriously. Today you defeat Bowser. Go get her.',defeated:'BOWSER DEFEATED — PRINCESS SAVED! \u{1F496}',motive:'Twelve weeks ago Bowser saw your day one and laughed. He\'s not laughing now. He\'s standing between you and her with everything he has left — and you\'re holding twelve weeks of receipts. Go get her.'},
+  {week:1,name:'GOOMBOSS',castle:'\u{1F451}',world:'WORLD 1 — GOOMBA PLAINS',story:'You showed up for the reset. Build the routine one session at a time.',defeated:'GOOMBOSS DEFEATED!',motive:'The self-crowned King of Goombas has stomped these plains since before you could do a single pull-up. He thinks you\'re a tourist who quits by Wednesday. Show him what twelve weeks of showing up looks like.'},
+  {week:2,name:'PETEY PIRANHA',castle:'\u{1F337}',world:'WORLD 2 — PETEY\'S GARDEN',story:'Use the short version on a busy day. Showing up is the win.',defeated:'PETEY PIRANHA DEFEATED!',motive:'Petey\'s roots run deep in this garden, and he\'s been feeding on skipped workouts and midnight snacks. He\'s sure you\'ll wilt. Water yourself instead — protein, sleep, reps — and watch him droop.'},
+  {week:3,name:'WHOMP KING',castle:'\u{1F5FF}',world:'WORLD 3 — WHOMP\'S CAVE',story:'Practice the same moves and get a little more controlled.',defeated:'WHOMP KING DEFEATED!',motive:'The Whomp King flattens anyone without a foundation. He heard you groan through week one\'s squats and placed his bet. Every plank, every showed-up day, cracks his stone a little more.'},
+  {week:4,name:'BOO',castle:'\u2B50',world:'WORLD 4 \u2605 BOO\'S BRIDGE',story:'When clean reps feel repeatable, make one movement slightly harder.',defeated:'BOO DEFEATED — \u2605 STAR POWER UNLOCKED \u2605',motive:'Boo only moves when you look away. He haunts this bridge whispering that nobody\'s watching, so why bother? Someone\'s keeping score. You are. Cross without looking back.'},
+  {week:5,name:'BOOM BOOM',castle:'\u{1F4A5}',world:'WORLD 5 — BOOM BOOM\'S WOODS FORT',story:'Keep the work recoverable so you can do it again.',defeated:'BOOM BOOM DEFEATED!',motive:'Boom Boom respects exactly one thing: momentum. He spins through these woods smashing anything that slows down. Skip a day and he knows. String them together and even his fists can\'t catch you.'},
+  {week:6,name:'GOOPER BLOOPER',castle:'\u{1F991}',world:'WORLD 6 — BLOOPER BAY',story:'Review your training and waist trend, not a single mirror check.',defeated:'GOOPER BLOOPER DEFEATED — HALFWAY TO THE PRINCESS!',motive:'Gooper Blooper inked the whole bay black so nobody could see their own reflection. Yours is starting to scare him — the recomposition shows and the ink can\'t hide it. Halfway bosses hit hardest. Hit back.'},
+  {week:7,name:'KING BOB-OMB',castle:'\u2B50',world:'WORLD 7 \u2605 BOB-OMB HILL',story:'Repeating the basics is momentum. Keep your main workouts short.',defeated:'KING BOB-OMB DEFEATED — \u2605 UNSTOPPABLE \u2605',motive:'The King of Bob-ombs rolls downhill with a short fuse and a shorter memory. He forgot week one happened. He forgot every rep you banked. Remind him — light the fuse and don\'t be there when he blows.'},
+  {week:8,name:'KAMEK',castle:'\u{1F52E}',world:'WORLD 8 — KAMEK\'S MOON',story:'Home or traveling, keep the same pattern and use the equipment you have.',defeated:'KAMEK DEFEATED!',motive:'Kamek\'s magic can\'t touch muscle, so he casts the only spell that works on you: doubt. Plateaued. Peaked. Done. Eight weeks of evidence says his wand is out of charge.'},
+  {week:9,name:'DRY BOWSER',castle:'\u{1F480}',world:'WORLD 9 — THE DRY BONES LAIR',story:'Look for stronger reps or a steadier routine. Appearance changes on its own timeline.',defeated:'DRY BOWSER DEFEATED — 3 WEEKS LEFT!',motive:'Bowser\'s bones dragged themselves out of the lava for one reason: if you stop here, nobody ever knows how the story ends. Skeletons don\'t get tired. Neither do you. Keep moving.'},
+  {week:10,name:'BOWSER JR.',castle:'\u2B50',world:'WORLD 10 \u2605 AIRSHIP ARMADA',story:'Finishing the next session matters more than forcing extra sets.',defeated:'BOWSER JR. DEFEATED — \u2605 FINAL STAR \u2605',motive:'Junior called daddy. Daddy said handle it. So the prince painted on his scariest grin and parked the whole armada in your sky. He\'s about to learn what ten weeks of discipline does to a kid who skips leg day.'},
+  {week:11,name:'KING BOO',castle:'\u2744\uFE0F',world:'WORLD 11 — KING BOO\'S ICE MANSION',story:'Keep your form and recovery steady as you near the castle.',defeated:'KING BOO DEFEATED — FINAL WEEK UNLOCKED!',motive:'The King of Boos froze this mansion at the exact temperature of your last excuse. He\'s been saving it for week eleven, when you\'re tired enough to believe it. One more week of proof melts the whole place.'},
+  {week:12,name:'BOWSER',castle:'\u{1F3F0}',world:'WORLD 12 — BOWSER\'S FINAL CASTLE',story:'The princess is safe. You practiced a routine you can keep. The story milestone is not a deadline for how your body should look.',defeated:'BOWSER DEFEATED — PRINCESS SAVED! \u{1F496}',motive:'Twelve weeks ago Bowser saw your day one and laughed. He\'s not laughing now. He\'s standing between you and her with everything he has left — and you\'re holding twelve weeks of receipts. Go get her.'},
 ];
 
 // ================================================================
 // STATE
 // ================================================================
-let mode=localStorage.getItem('spq_mode')||'home';
+let mode=localStorage.getItem('spq_reset_mode_v61')||'home';
 let currentDate=new Date();currentDate.setHours(0,0,0,0);
 const dKey=d=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return`${y}-${m}-${dd}`;};
-const loadS=()=>{try{return JSON.parse(localStorage.getItem('spq_v5')||'{}')}catch(e){return{}}};
-const saveS=s=>{localStorage.setItem('spq_v5',JSON.stringify(s));try{cloudPush();}catch(e){}};
+const RESTART_DATE="2026-12-23";
+const ACTIVE_GENERATION="quest-2026-12-23";
+const loadS=()=>{try{return JSON.parse(localStorage.getItem('spq_reset_v61')||'{}')}catch(e){return{}}};
+const saveS=s=>{localStorage.setItem('spq_reset_v61',JSON.stringify(s));try{cloudPush();}catch(e){}};
 const getDS=k=>{const s=loadS();return s[k]||{done:[],sets:{},foods:[]}};
 const setDS=(k,ds)=>{const s=loadS();s[k]=ds;saveS(s)};
 
@@ -1836,7 +1856,7 @@ function repairSep30LungesOnce(){
  d.done=(d.done||[]).filter(id=>id!=='v32_w_lunge');
  if(!d.sets)d.sets={};d.sets.v32_w_lunge=0;
  if(Array.isArray(d._express)&&!d._express.includes('v32_w_lunge'))d._express.push('v32_w_lunge');
- localStorage.setItem('spq_v5',JSON.stringify(s));localStorage.setItem(marker,'1');
+ localStorage.setItem('spq_reset_v61',JSON.stringify(s));localStorage.setItem(marker,'1');
 }
 repairSep30LungesOnce();
 function getDayPlanBase(dayMode,key){
@@ -1864,7 +1884,53 @@ function lockInCards(key){
   else holds=v33Task('v56_holds_'+key,'⭐ LOCK-IN: 5 MIN HOLDS','5 minutes of holds combined, on top of the workout. Plank 2 sets of 50 seconds, hollow hold 2 sets of 50 seconds, side plank 2 sets of 25 seconds per side. Pauses are fine. Not a miss.',1,'5 min total',25);
   return [push,holds];
 }
-function getDayPlan(dayMode,key){const p=getDayPlanBase(dayMode,key);const c=lockInCards(key);return c.length?{...p,bonuses:[...(p.bonuses||[]),...c]}:p;}
+function getDayPlan(dayMode,key){if(loadS()._qs===RESTART_DATE&&key>=RESTART_DATE)return questRestartPlan(dayMode,key);const p=getDayPlanBase(dayMode,key);const c=lockInCards(key);return c.length?{...p,bonuses:[...(p.bonuses||[]),...c]}:p;}
+function questRestartPlan(md,key){
+  const home=md==='home', dow=new Date(key+'T12:00:00').getDay(), day=PLAN[md][dow];
+  const task=(id,name,detail,sets,rn,xp=14)=>({id,name,detail,sets,rn,xp});
+  if(key===RESTART_DATE){
+    const logged=getDS(key)._kickoffMoves||[];
+    return {...day,type:'kb',label:'DAY 1 · THE COMEBACK',bonuses:[],workout:logged.map(t=>({...task(t.id,t.name,'Session reported on Day 1; weight and set breakdown not reported.',1,t.reps+' per arm'),reportOnly:true}))};
+  }
+  const kb=home||!!getDS(key)._travelKB;
+  const warm=task('q61_warm','REHEARSE TODAY’S FIRST LIFTS',home?'Before the working sets: do 5 easy bodyweight reps of today’s leg move, then 5 easy incline push-ups and 5 light rows or safely assisted pulls. Use less resistance than the work sets. This full checklist item takes about 2 minutes.':'Do 5 easy reps of the first lower-body move, 5 easy incline push-ups, and 5 easy reps of today’s pulling or floor shoulder move. This takes about 2 minutes.',1,'5 each');
+  const week=Math.max(1,Math.min(12,1+Math.floor((Date.parse(key+'T00:00:00Z')-Date.parse(RESTART_DATE+'T00:00:00Z'))/604800000)));
+  const phase=week>=9?{name:'LIGHT-LOAD CURL-UP',at:'WEEKS 9–12',cue:'Hold a small water bottle (about 1 lb) at your upper chest, not your usual kettlebell. No load available: keep the long-lever version.'}:week>=5?{name:'LONG-LEVER CURL-UP',at:'WEEKS 5–8',cue:'Hold your arms a little farther from your chest, reaching toward your ears without tugging your head. A short reach is fine.'}:week>=3?{name:'SLOW-LOWER CURL-UP',at:'WEEKS 3–4',cue:'Arms crossed over your chest. Lift without momentum and take two seconds to lower each rep.'}:{name:'CONTROLLED CURL-UP',at:'WEEKS 1–2',cue:'Feet planted and arms across your chest. Exhale and lift your shoulder blades, then lower with control.'};
+  const video={...task('q61_video','PAMELA REIF · '+phase.name,'Do the full 15-minute follow-along Tuesday and Thursday. Keep the rest of the video as-is; in its first crunch interval do 6 clean reps of the '+phase.name.toLowerCase()+' ('+phase.at+'). '+phase.cue+' Advance only after two clean, pain-free sessions at the previous version; repeat a step if needed. Pause if form slips and stop any painful move.',1,'15 minutes',22),link:'https://www.youtube.com/watch?v=EfJ4aB_enVE',phase};
+  const easy=task('q61_easy',home?'EASY ROPE':'LOW-IMPACT SHADOW ROPE','Optional, conversational pace. Stop early if your calves or joints are getting irritated.',1,'12 minutes',12);
+  const sauna=task('q61_sauna','SAUNA','Optional if available. Start with 15 comfortable minutes. Hydrate, avoid alcohol beforehand, and get out early if dizzy or unwell. It is not a fat-loss or muscle-building requirement.',1,'15 minutes',10);
+  const carry=task('q61_carry','SUITCASE CARRY','Stand tall and do not lean. Use a manageable kettlebell, switch hands, and keep your steps controlled.',1,'30 seconds per side',12);
+  const press=task('q61_press','KETTLEBELL OVERHEAD PRESS','Press without leaning back. Use a manageable kettlebell and stop with two clean reps left.',2,'8 per arm',14);
+  const curl=task('q61_curl','KETTLEBELL CURL','Hold the horns with both hands. Use the bell only if you can keep your elbows still and avoid swinging.',2,'10 total',12);
+  if(dow===2||dow===4)return {...day,type:'abs',label:'ABS · '+phase.at,workout:[video],bonuses:[easy,sauna]};
+  if(dow===0)return {...day,type:'rest',label:'SUNDAY · REST',workout:[],bonuses:[easy,sauna]};
+  if(dow===6){
+    const satPush=task('q61_sat_push','PUSH-UPS','Optional. Use the floor or a stable incline, stopping with two clean reps left.',2,'8 total');
+    const satLunge=task('q61_sat_lunge','REVERSE LUNGE','Optional. Keep control and balance on both sides.',2,'8 per leg');
+    return {...day,type:'rest',label:'SATURDAY · OPTIONAL CONDITIONING',workout:[],bonuses:[easy,satPush,satLunge,...(kb?[carry,curl,press]:[]),sauna]};
+  }
+  const leg=dow===3
+      ?task('q61_leg','SINGLE-LEG RDL',kb?'Use a manageable kettlebell. Soft knee, hips square; take a break if your balance is off.':'Bodyweight hinge, soft knee, hips square. Lightly hold a stable support if needed.',2,'8 per leg')
+      :task('q61_leg',kb?'KETTLEBELL GOBLET SQUAT':'BODYWEIGHT SQUAT',kb?'Use a manageable kettlebell. Start with your usual bell only if the reps are clean; do not increase weight just because the week changed.':'Bodyweight, slow down and stand tall. Try an optional split squat if this stays easy.',2,kb?'10 total':'12 total');
+  const push=task('q61_push','PUSH-UPS','Floor or a stable incline. When the two sets are clean twice with two reps left, use a slightly harder setup. At home, decline is an option only on a stable, nonslip surface.',2,'10 total');
+  const row=kb
+    ?task('q61_row','ONE-ARM KETTLEBELL ROW','Use a steady stance or stable support. Keep your ribs and hips square. Use a manageable weight; no heaving.',2,'10 per arm')
+    :task('q61_row','PRONE Y-T-W','Floor shoulder and upper-back work. Eight clean reps per shape; this is not the same loading as a row. No furniture or doorway setup.',2,'8 per shape');
+  const pull=task('q61_pull','PULL-UPS','Use your secure home pull-up bar. Use safe assistance if needed and avoid grinding. If there is no bar, do the rows instead.',2,'5 total');
+  const swing=kb
+    ?task('q61_swing','TWO-HAND KETTLEBELL SWING','Crisp hip snap, not a squat or arm raise. Stop before speed or form drops; use a controlled kettlebell hinge instead if you are rusty.',2,'12 total')
+    :task('q61_swing',dow===3?'GLUTE BRIDGE':'BODYWEIGHT HIP HINGE','Controlled tempo. No weight or gym required.',2,'12 total');
+  const lunge=task('q61_lunge','REVERSE LUNGE','Keep a steady stance and drive through the whole front foot.',2,'8 per leg');
+  let core=dow===3
+    ?[warm,leg,push,row,...(home?[lunge]:[swing])]
+    :[warm,leg,push,...(home?[pull,swing]:[row,swing])];
+  let extras=dow===3?(home?[swing,pull]:[lunge]):(home?[row]:[]);
+  extras=[...extras,{...row,id:'q61_more_row',sets:1,name:'ONE EXTRA PULLING SET'},easy,...(kb?[press,curl,carry]:[]),sauna];
+  for(const t of core.slice(1))t.detail+=' Take the rest you need. After two clean sessions at the same dose, progress one thing: reps, range or load.';
+  const express=Array.isArray(getDS(key)._express);
+  if(express)core=core.slice(0,4).map(t=>({...t,sets:1}));
+  return {...day,type:'kb',label:express?'FULL BODY · EXPRESS':'FULL BODY · 30-MIN MAX',workout:core,bonuses:extras};
+}
 function getAllT(p){return[...(p.workout||[]),...(p.supps||[]),...(p.bonuses||[])]}
 function getCoreT(p){return[...(p.workout||[])]}
 function calcXP(done,sets,p,extras){let x=0;getAllT(p).forEach(t=>{if(done.includes(t.id)){x+=t.xp;}else if(t.sets&&sets&&sets[t.id]>0){x+=Math.floor(t.xp*(sets[t.id]/t.sets)*0.7);}});if(extras)extras.forEach(e=>x+=(e.xp||20));return x;}
@@ -1881,7 +1947,7 @@ function calcCals(foods){return(foods||[]).reduce((a,f)=>a+(f.calories||0),0)}
 function calcScore(){const s=loadS();let t=0;Object.keys(s).forEach(k=>{if(!k.startsWith('_')){const ds=s[k];try{const dm=ds._mode||mode;const p=getDayPlan(dm,k);t+=calcXP(ds.done||[],ds.sets||{},p,ds.extras)*10;}catch(e){}}});return t+(s._bonusXP||0);}
 function calcCoins(){const s=loadS();let c=0;Object.keys(s).forEach(k=>{if(!k.startsWith('_')){const ds=s[k];try{const dm=ds._mode||mode;const p=getDayPlan(dm,k);getAllT(p).forEach(t=>{if((ds.done||[]).includes(t.id))c++;});}catch(e){}}});return c+(s._totalCoins||0);}
 function calcLives(){const today=new Date();today.setHours(0,0,0,0);const s=loadS();const questStart=s._qs?new Date(s._qs+'T12:00:00'):today;questStart.setHours(0,0,0,0);let missed=0;for(let i=1;i<=7;i++){const d=new Date(today);d.setDate(today.getDate()-i);if(d<questStart)continue;const k=dKey(d);const ds=getDS(k);const dm=ds._mode||mode;const p=getDayPlan(dm,k);if(p.type==='rest'||d.getDay()===6)continue;if(calcPct(ds.done||[],p,ds)<30)missed++;}return Math.max(1,3-Math.floor(missed/2));}
-function calcStreak(){const today=new Date();today.setHours(0,0,0,0);const s=loadS();const questStart=s._qs?new Date(s._qs+'T12:00:00'):today;questStart.setHours(0,0,0,0);let streak=0;for(let i=0;i<90;i++){const d=new Date(today);d.setDate(today.getDate()-i);if(d<questStart)break;const k=dKey(d);const ds=getDS(k);const dm=ds._mode||mode;const p=getDayPlan(dm,k);if(p.type==='rest'||d.getDay()===6){streak++;continue;}if(calcPct(ds.done||[],p,ds)>=80)streak++;else if(i===0)continue;else break;}return streak;}
+function calcStreak(){const today=new Date();today.setHours(0,0,0,0);const s=loadS();const questStart=s._qs?new Date(s._qs+'T12:00:00'):today;questStart.setHours(0,0,0,0);let streak=0;for(let i=0;i<90;i++){const d=new Date(today);d.setDate(today.getDate()-i);if(d<questStart)break;const k=dKey(d);const ds=getDS(k);const dm=ds._mode||mode;const p=getDayPlan(dm,k);if(p.type==='rest'||d.getDay()===6){if(s._generation!==ACTIVE_GENERATION)streak++;continue;}if(calcPct(ds.done||[],p,ds)>=80)streak++;else if(i===0)continue;else break;}return streak;}
 function getWeekPct(w){const s=loadS();if(!s._qs||w>getQW()||w<1)return 0;const start=new Date(s._qs+'T12:00:00');let tot=0,comp=0;for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+(w-1)*7+i);const k=dKey(d);const ds=getDS(k);const dm=ds._mode||mode;const p=getDayPlan(dm,k);if(d.getDay()===6&&k!=='2026-09-26')continue;const ct=getCoreT(p).filter(t=>!Array.isArray(ds._express)||ds._express.includes(t.id));tot+=ct.length;comp+=ct.filter(t=>(ds.done||[]).includes(t.id)).length;}return tot>0?Math.round(comp/tot*100):0;}
 function getPowerPct(){const today=new Date();today.setHours(0,0,0,0);let done=0,total=0;for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()-today.getDay()+i);if(d>today)break;const k=dKey(d);const ds=getDS(k);const dm=ds._mode||mode;const p=getDayPlan(dm,k);if(p.type==='rest'||d.getDay()===6)continue;const ct=getCoreT(p);total+=ct.length;done+=ct.filter(t=>(ds.done||[]).includes(t.id)).length;}return total>0?Math.round(done/total*100):0;}
 function checkPause(){const today=new Date();today.setHours(0,0,0,0);const s=loadS();const questStart=s._qs?new Date(s._qs+'T12:00:00'):today;questStart.setHours(0,0,0,0);let missed=0;const d=new Date(questStart);while(d<today){const k=dKey(d);const ds=getDS(k);const dm=ds._mode||mode;const p=getDayPlan(dm,k);if(p.type!=='rest'&&d.getDay()!==6&&calcPct(ds.done||[],p,ds)<50)missed++;d.setDate(d.getDate()+1);}return missed;}
@@ -1947,6 +2013,7 @@ function getProgVal(key,week){
 
 // Apply week progression to a task's detail text
 function applyProg(t,week){
+  if(t.id.startsWith("q61_"))return t;
   if(t.id.startsWith('v32_')){const extra=week>=10?2:week>=7?1:0;if(extra&&/v32_[mwf]_push|v32_[mwf]_pull/.test(t.id)){const detail=t.detail.replace(/(×\s*)(\d+)/,(all,x,a)=>x+(+a+extra));return {...t,detail:detail+' · week '+(week>=10?'10':'7')+' progression, only with clean reps and 1-2 in reserve',rn:t.rn.replace(/^\d+/,a=>(+a+extra))};}return t;}
   const p=getProgVal.bind(null);
   let name=t.name,detail=t.detail,sets=t.sets,rn=t.rn;
@@ -2599,10 +2666,24 @@ function renderDay(){
   document.getElementById('smcPctLbl').textContent=isToday?'TODAY':DNAMES[dow].slice(0,3);
 
   const cont=document.getElementById('dayContent');cont.innerHTML='';
+  if(loadS()._generation===ACTIVE_GENERATION){
+    const note=document.createElement('div');note.className='sec-block';note.style.padding='10px';
+    if(key===RESTART_DATE){const title=document.createElement('strong');title.textContent='WORKOUT LOGGED';note.append(title);for(const move of p.workout){if(done.includes(move.id)){const row=document.createElement('p');row.textContent=move.name+' · '+move.rn;note.append(row);}}}
+    else {note.textContent=p.type==='rest'?'Rest is part of the plan. Easy cardio is optional.':p.type==='abs'?'15 minutes · replace only the first crunch interval with this week’s progression.':'Do a leg move, a push and a pull. Two clean sets, or one on an express day. Stop after 30 minutes.';}
+    if(key!==RESTART_DATE&&dayMode==='travel'&&p.type==='kb'){
+      const kb=document.createElement('button');kb.type='button';kb.className='today-btn';kb.style.marginTop='8px';
+      kb.textContent=ds._travelKB?'TRAVEL KIT: KETTLEBELL':'TRAVEL KIT: BODYWEIGHT';kb.setAttribute('aria-pressed',String(!!ds._travelKB));
+      kb.onclick=()=>{const d=getDS(key);if((d.done||[]).some(k=>k.startsWith('q61_'))||Object.entries(d.sets||{}).some(([k,n])=>k.startsWith('q61_')&&n>0)){showNotif('Keep today’s gear setting once you have logged a set.','pnk');return;}d._travelKB=!d._travelKB;d._mode='travel';setDS(key,d);renderAll();};note.append(kb);
+    }
+    const rehearsal=p.workout.find(t=>t.id==='q61_warm');if(rehearsal&&!(ds.done||[]).includes(rehearsal.id)){const cue=document.createElement('p');cue.textContent=rehearsal.detail;note.append(cue);}
+    const video=[...(p.workout||[]),...(p.bonuses||[])].find(t=>t.link);
+    if(video){const cue=document.createElement('p');cue.textContent='6 reps · '+video.phase.name+' · '+video.phase.cue+' Move up after two clean, pain-free sessions; repeat the prior version if needed.';note.append(cue);const line=document.createElement('p'),link=document.createElement('a');link.href=video.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Pamela’s ab video';line.append(link);note.append(line);}
+    cont.append(note);
+  }
 
 
   // SPILLOVER
-  const allSpills=getSpillover(key);
+  const allSpills=loadS()._generation===ACTIVE_GENERATION?[]:getSpillover(key);
   const spills=allSpills.filter(t=>!(getDS(t._sf).done||[]).includes(t.id));
   if(spills.length){
     const sb=document.createElement('div');sb.className='spillover-block';
@@ -2644,14 +2725,13 @@ function renderDay(){
 
   if(p.type==='rest'){
     const rb=document.createElement('div');rb.className='rest-box';
-    rb.innerHTML=`<span class="rest-icon">💤</span>
-    <div class="rest-msg">REST DAY, PAKALU.<br>RECOVERY IS TRAINING.<br>HIT YOUR SUPPLEMENTS & EAT 160g PROTEIN.<br>THE PRINCESS IS STILL WAITING. ♥<br><br><span style="font-size:0.5rem;color:#ffff44">★ DID YOU KNOW? ★</span><br>Mario never skipped rest day either.<br>That's why he always saved the princess.<br><br><span style="font-size:0.4rem;color:#88aaff">★ FUN FACT ★</span><br>Your muscles actually GROW on rest days,<br>not during workouts. Today is doing work.</div>`;
+    rb.innerHTML=`<span class="rest-icon">💤</span><div class="rest-msg">REST KEEPS THE QUEST GOING.<br>Eat normally and give yourself time to recover. Aim for at least 7 hours of sleep. ♥</div>`;
     rb.appendChild(createZzzEasterEgg());
     cont.appendChild(rb);
     if(p.bonuses&&p.bonuses.length)cont.appendChild(makeSection('⭐ BONUS TASKS','gold',p.bonuses,done,sets,true));
     cont.appendChild(makeExtraSection(key));
   }else{
-    if(p.workout&&p.workout.length){const _wl=ds._express;cont.appendChild(makeSection(Array.isArray(_wl)?'⚡ EXPRESS DAY — 20-MIN FLOOR':'⚡ WORKOUT','red',Array.isArray(_wl)?p.workout.filter(t=>_wl.includes(t.id)||t.id==='v50_oct1_second_reverse_lunge'||t.id==='v51_oct1_pull_remaining12'||t.id.startsWith('v52_oct2_')):p.workout,done,sets,false));}
+    if(p.workout&&p.workout.length){const _wl=ds._express;cont.appendChild(makeSection(Array.isArray(_wl)?'⚡ EXPRESS · 10–12 MIN':'⚡ WORKOUT','red',Array.isArray(_wl)?p.workout.filter(t=>_wl.includes(t.id)||t.id==='v50_oct1_second_reverse_lunge'||t.id==='v51_oct1_pull_remaining12'||t.id.startsWith('v52_oct2_')):p.workout,done,sets,false));}
     if(p.bonuses&&p.bonuses.length) cont.appendChild(makeSection('⭐ BONUS TASKS','gold',p.bonuses,done,sets,true));
     cont.appendChild(makeExtraSection(key));
   }
@@ -2664,6 +2744,7 @@ function concisePrescription(t,name,key){
   const n=(name||t.name||'').toUpperCase(),rn=t.rn||'';
   const amount=t.sets&&rn?`${t.sets} × ${rn}`:(t.detail||'').split(/[.;]/)[0].split(' — ')[0].split(',')[0].replace(/\s+(?:controlled|if|after|only|no unsafe|stop).*$/i,'').replace(/^Muscle is built.*$/,'');
   let load='';
+  if(t.id.startsWith('q61_'))return t.reportOnly?rn:amount;
   if(/KETTLEBELL|\bKB\b|GOBLET/.test(n)&&!/BODYWEIGHT|HIP HINGE|SHADOW/.test(n)){
     const start=loadS()._qs;const w=start?Math.max(1,Math.floor((new Date(key+'T12:00:00')-new Date(start+'T12:00:00'))/604800000)+1):getQW();
     load=/SWING|GOBLET/.test(n)?(w>=4?'40lb':'35lb'):'35lb';
@@ -2749,7 +2830,7 @@ function makeExtraSection(key){
   </div>
   <div id="${sid}">
     <div style="padding:8px 10px;background:#0a0800;border-bottom:1px solid #1a1400;">
-      <div style="font-family:'VT323',monospace;font-size:clamp(.7rem,1.2vw,1rem);color:#666;margin-bottom:6px;">Type what you did — XP auto-scored based on effort.</div>
+      <div style="font-family:'VT323',monospace;font-size:clamp(.7rem,1.2vw,1rem);color:#666;margin-bottom:6px;">Log what you did. Extras are optional.</div>
       <div style="display:flex;gap:4px;">
         <input id="extraInput_${sid}" class="fi" placeholder="ex: 30 min sauna, 3 sets push-ups, 9th min jump rope..."
           style="flex:1;" onkeydown="if(event.key==='Enter')logExtra('${key}','${sid}')"/>
@@ -2763,29 +2844,7 @@ function makeExtraSection(key){
 
 // Auto-score XP from free text
 function scoreExtraXP(text){
-  const t=text.toLowerCase();
-  // Extract numbers (reps, minutes, sets)
-  const nums=(t.match(/\d+/g)||[]).map(Number);
-  const maxNum=nums.length?Math.max(...nums):0;
-
-  // Beast signals
-  if(/100\s*push|200\s*|beast|doubled|pr\b|personal record|max effort|tabata|all out|1\s*hour.*sauna|60\s*min.*sauna/.test(t)) return {xp:80,tier:'BEAST'};
-
-  // High signals
-  if(/circuit|interval|hiit|sprint|5\s*set|4\s*set|full\s*round|45\s*min|50\s*min|30\s*min.*sauna|sauna.*30\s*min/.test(t)) return {xp:50,tier:'HIGH'};
-  if(maxNum>=50&&/rep|push|squat|swing|burpee/.test(t)) return {xp:50,tier:'HIGH'};
-  if(maxNum>=30&&/min/.test(t)) return {xp:50,tier:'HIGH'};
-
-  // Medium signals
-  if(/3\s*set|2\s*set|extra\s*set|pull.?up|push.?up|swing|row|press|20\s*min|15\s*min|sauna/.test(t)) return {xp:30,tier:'MED'};
-  if(maxNum>=15&&/rep|push|squat|swing|burpee/.test(t)) return {xp:30,tier:'MED'};
-  if(maxNum>=10&&/min/.test(t)) return {xp:30,tier:'MED'};
-
-  // Low signals — light activity
-  if(/stretch|walk|light|easy|mobility|foam|10\s*min|5\s*min|1\s*set/.test(t)) return {xp:15,tier:'LOW'};
-
-  // Default medium
-  return {xp:20,tier:'MED'};
+  return {xp:15,tier:'LOW'};
 }
 
 function setExtraTier(btn, sid){
@@ -2905,11 +2964,11 @@ function renderProtBar(){
     numColor='#888';
   }else if(tot<80){
     grad='linear-gradient(90deg,#990055,#ff44aa)';
-    statusMsg=`${160-tot}g to go — keep eating`;
+    statusMsg=`${Math.max(0,160-tot)}g to the daily target`;
     numColor='#aa66ff';
   }else if(tot<160){
     grad='linear-gradient(90deg,#cc0066,#ff44cc)';
-    statusMsg=`Past halfway! ${160-tot}g left — almost there`;
+    statusMsg=`${160-tot}g to the daily target`;
     numColor='#4488ff';
   }else{
     grad='linear-gradient(90deg,#007733,#00ff88)';
@@ -3071,7 +3130,7 @@ function renderFoodLedger(){
 }
 
 // V47: additive nutrition coaching. Missing labels are never zero-fat days.
-const NUTRITION_START='2026-09-30';
+const NUTRITION_START=RESTART_DATE;
 function nutritionDay(key){
  const ds=getDS(key),fs=ds.foods||[],protein=proteinSummary(fs),p=protein.p,tot=ds.foodTotals;
  const current=tot&&tot.itemCount===fs.length;
@@ -3079,33 +3138,33 @@ function nutritionDay(key){
  const calKnown=!!(fs.length>0&&(fs.every(f=>f.calories!=null&&String(f.calories).trim()!==''&&Number.isFinite(+f.calories)&&+f.calories>=0)||(current&&tot.calories!=null)));
  const fat=current&&Number.isFinite(+tot.fat)?+tot.fat:fs.reduce((n,f)=>n+(+f.fat||0),0);
  const calories=current&&tot.calories!=null?String(tot.calories):String(calcCals(fs));
- return {p,proteinKnown:protein.known,proteinPartial:protein.partial,fat,fatKnown,calKnown,calories,hasFood:fs.length>0,closed:protein.known&&p>=160&&fatKnown&&fat<=80};
+ return {p,proteinKnown:protein.known,proteinPartial:protein.partial,fat,fatKnown,calKnown,calories,hasFood:fs.length>0,closed:p>=160};
 }
 function nutritionStreak(){
  const now=new Date();now.setHours(0,0,0,0);let n=0;
- for(let i=0;i<90;i++){const d=new Date(now);d.setDate(now.getDate()-i);const k=dKey(d);if(k<NUTRITION_START)break;const day=nutritionDay(k);if(!day.proteinKnown)return null;if(day.closed)n++;else if(i===0)continue;else break;}return n;
+ for(let i=0;i<90;i++){const d=new Date(now);d.setDate(now.getDate()-i);const k=dKey(d);if(k<NUTRITION_START)break;const day=nutritionDay(k);if(!day.proteinKnown&&!day.closed)return null;if(day.closed)n++;else if(i===0)continue;else break;}return n;
 }
 function renderNutritionCoach(){
  const box=document.getElementById('nutritionCoach');if(!box)return;box.replaceChildren();
  const key=dKey(currentDate),v=nutritionDay(key),h=document.createElement('h3');h.textContent='DAILY NUTRITION';box.append(h);
- const lines=[v.proteinKnown?`Protein: ${v.p} / 160g · ${Math.max(0,160-v.p)}g left`:`Protein: ${proteinLabel({p:v.p,known:false,partial:v.proteinPartial})} / 160g · gap unknown`,
- v.fatKnown?`Fat: ~${v.fat}g · working zone 60g / upper guide 80g${v.fat>80?' · above guide':v.fat>60?' · above zone':''}`:`Fat: ${v.hasFood?'incomplete labels':'not logged'} · working zone 60g / upper guide 80g`,
+ const lines=[v.proteinKnown?`Protein logged: ${v.p} / 160g`: `Protein: ${proteinLabel({p:v.p,known:false,partial:v.proteinPartial})} · daily target 160g`,
+ v.fatKnown?`Fat logged: ~${v.fat}g · aim around 60g · upper guide 80g${v.fat>80?' · above guide':''}`:`Fat: ${v.hasFood?'incomplete labels':'not logged'} · aim around 60g · upper guide 80g`,
  v.calKnown?`Calories logged: ~${v.calories}`:`Calories logged: ${v.hasFood&&Number(v.calories)>0?'partial (~'+v.calories+')':'unknown'}`,
- 'Calorie reference: 1,850 observed midpoint of 3 past logged days',
- 'Personal calorie target pending · this reference is not a food budget',
- v.closed?'Nutrition day closed: logged protein + fat guides met':v.fatKnown&&v.fat>80?'Nutrition targets not met: fat above working guide':!v.proteinKnown||!v.fatKnown?'Nutrition status: incomplete log':`Nutrition targets open: ${Math.max(0,160-v.p)}g protein left`,
+ 'Calories: around 2,000 on ordinary days, 2,100–2,200 on hard lifting days. 1,800–2,200 is the working range; 1,800 is the low edge, not a goal.',
+ 'Include protein with meals, fruit and vegetables daily, plus fiber-rich carbs and fats. Keep carbs in for lifting.',
+ v.closed?'160g protein target reached':!v.proteinKnown?'Protein status: incomplete log':`${Math.max(0,160-v.p)}g to the daily target`,
  `Nutrition streak: ${nutritionStreak()===null?'unknown (incomplete protein logs)':nutritionStreak()+' days'} · workout streak unchanged`];
  for(const txt of lines){const p=document.createElement('p');p.textContent=txt;box.append(p);}
- const note=document.createElement('p');note.className='nutrition-note';note.textContent='Coach-set working guides, not medical limits. Estimates stay estimates. Missing food or labels can change the result. Nutrition streak starts Sep 30; no recovery-day auto-credit.';box.append(note);
+ const note=document.createElement('p');note.className='nutrition-note';note.textContent='These are coaching targets, not reasons to skip meals. Estimates stay estimates; missing labels are not zeros. Creatine monohydrate is optional (3–5g daily if you already use it and have no medical restriction).';box.append(note);
  const title=document.createElement('h3');title.textContent='LAST 7 DAYS';box.append(title);
- let protein=0,proteinKnownDays=0,fat=0,known=0,eligible=0;const start=new Date(key+'T12:00:00');
- for(let i=6;i>=0;i--){const d=new Date(start);d.setDate(start.getDate()-i);const k=dKey(d);if(loadS()._qs&&k<loadS()._qs)continue;eligible++;const a=nutritionDay(k);if(a.proteinKnown){proteinKnownDays++;protein+=a.p>=160?1:0;}if(a.fatKnown){known++;fat+=a.fat<=80?1:0;}
- const row=document.createElement('p');row.className='nutrition-trend';row.textContent=`${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}: protein ${a.proteinKnown?(a.p>=160?'hit':a.p+'g logged'):a.proteinPartial?'≥'+a.p+'g logged (partial)':'unknown'} · fat ${a.fatKnown?(a.fat<=80?'within guide':'above guide'):'unknown'}`;box.append(row);}
- const hits=document.createElement('p');hits.textContent=`Protein: ${proteinKnownDays?protein+'/'+proteinKnownDays+' known days hit ('+Math.round(protein/proteinKnownDays*100)+'%)':'not enough data'}${eligible>proteinKnownDays?' · '+(eligible-proteinKnownDays)+' days unknown':''} · fat: ${known?Math.round(fat/known*100)+'% of '+known+' known days':'not enough data'} within guide`;box.append(hits);
+ let protein=0,proteinKnownDays=0,eligible=0;const start=new Date(key+'T12:00:00');
+ for(let i=6;i>=0;i--){const d=new Date(start);d.setDate(start.getDate()-i);const k=dKey(d);if(k<(loadS()._qs||RESTART_DATE))continue;eligible++;const a=nutritionDay(k);if(a.proteinKnown||a.closed){proteinKnownDays++;protein+=a.closed?1:0;}
+ const row=document.createElement('p');row.className='nutrition-trend';row.textContent=`${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}: protein ${a.closed?'target reached':a.proteinKnown?a.p+'g logged':a.proteinPartial?'≥'+a.p+'g logged (partial)':'unknown'}`;box.append(row);}
+ const hits=document.createElement('p');hits.textContent=`Protein: ${proteinKnownDays?protein+'/'+proteinKnownDays+' known days hit 160g':'not enough data'}${eligible>proteinKnownDays?' · '+(eligible-proteinKnownDays)+' days unknown':''}`;box.append(hits);
  const w=document.createElement('h3');w.textContent='WEEKLY WEIGH-IN';box.append(w);
  const weights=loadS()._weighIns||[],recent=[...weights].sort((a,b)=>b.date.localeCompare(a.date))[0];
  const wp=document.createElement('p');wp.textContent=recent?`Last reported: ${recent.weight} lb on ${recent.date}`:'No weigh-in recorded here yet. Text your weight once a week, same scale, morning before food.';box.append(wp);
- const wn=document.createElement('p');wn.className='nutrition-note';wn.textContent='Weekly check-in: text a morning weigh-in every Sunday. Same scale, before food. Review weight and training over several weeks; no automatic calorie cuts. This panel does not create a reminder.';box.append(wn);
+ const wn=document.createElement('p');wn.className='nutrition-note';wn.textContent='Weekly check-in: text a morning weigh-in every Thursday. Same scale, before food. Review weight and training over several weeks; no automatic calorie cuts. This panel does not create a reminder.';box.append(wn);
  const progress=document.createElement('h3');progress.textContent='RECOVERY + BODY PROGRESS';box.append(progress);
  const sleeps=[];for(let i=0;i<7;i++){const d=new Date(key+'T12:00:00');d.setDate(d.getDate()-i);const sleep=getDS(dKey(d)).sleepHours;if(Number.isFinite(sleep)&&sleep>=0&&sleep<=24)sleeps.push(sleep);}
  const sp=document.createElement('p');sp.textContent=sleeps.length?'Sleep: '+(sleeps.reduce((a,b)=>a+b,0)/sleeps.length).toFixed(1)+'h average across '+sleeps.length+' reported nights':'Sleep: not logged. Text rough hours slept; weekly average appears here.';box.append(sp);
@@ -3418,8 +3477,8 @@ const PR_EXERCISES={
   burpees:{name:'Burpees',unit:'reps/set',icon:'🔥',ids:['t1','f1','tm2','tt1','tf1']},
 };
 
-function getPRs(){return JSON.parse(localStorage.getItem('spq_prs')||'{}');}
-function savePRs(prs){localStorage.setItem('spq_prs',JSON.stringify(prs));}
+function getPRs(){return JSON.parse(localStorage.getItem('spq_reset_prs_v61')||'{}');}
+function savePRs(prs){localStorage.setItem('spq_reset_prs_v61',JSON.stringify(prs));}
 
 function checkForPR(taskId,sets,reps){
   const prs=getPRs();let newPR=false;
@@ -3630,8 +3689,9 @@ function openSyncPanel(){
   // Show current API key status
   const status=document.getElementById('apiKeyStatus');
   const existing=getApiKey();
+  if(!status)return;
   if(existing){status.style.color='#00ff88';status.textContent='✓ API key saved — AI coach is live';}
-  else{status.style.color='#ff4444';status.textContent='⚠ No key saved — paste your key above and hit SAVE';}
+  else{status.textContent='';}
 }
 function closeSyncPanel(){
   document.getElementById('syncOverlay').style.display='none';
@@ -3639,9 +3699,9 @@ function closeSyncPanel(){
 function doExport(){
   try{
     const exportObj={
-      v5:JSON.parse(localStorage.getItem('spq_v5')||'{}'),
-      prs:JSON.parse(localStorage.getItem('spq_prs')||'{}'),
-      mode:localStorage.getItem('spq_mode')||'home'
+      v5:JSON.parse(localStorage.getItem('spq_reset_v61')||'{}'),
+      prs:JSON.parse(localStorage.getItem('spq_reset_prs_v61')||'{}'),
+      mode:localStorage.getItem('spq_reset_mode_v61')||'home'
     };
     const data=JSON.stringify(exportObj);
     const encoded=btoa(unescape(encodeURIComponent(data)));
@@ -3670,14 +3730,15 @@ function doImport(){
   try{
     const decoded=decodeURIComponent(escape(atob(raw)));
     const parsed=JSON.parse(decoded);
+    if(loadS()._generation===ACTIVE_GENERATION&&parsed.v5?._generation!==ACTIVE_GENERATION){document.getElementById('syncMsg').textContent='This is a backup from a different quest. It remains archived and was not imported.';return;}
     if(parsed.v5){
       // New format with PRs + mode
-      localStorage.setItem('spq_v5',JSON.stringify(parsed.v5));
-      if(parsed.prs)localStorage.setItem('spq_prs',JSON.stringify(parsed.prs));
-      if(parsed.mode)localStorage.setItem('spq_mode',parsed.mode);
+      localStorage.setItem('spq_reset_v61',JSON.stringify(parsed.v5));
+      if(parsed.prs)localStorage.setItem('spq_reset_prs_v61',JSON.stringify(parsed.prs));
+      if(parsed.mode)localStorage.setItem('spq_reset_mode_v61',parsed.mode);
     } else {
       // Legacy format — just v5 data
-      localStorage.setItem('spq_v5',decoded);
+      localStorage.setItem('spq_reset_v61',decoded);
     }
     document.getElementById('syncMsg').style.color='#00ff88';
     document.getElementById('syncMsg').textContent='✓ Data restored! Reloading...';
@@ -3689,7 +3750,7 @@ function doImport(){
 }
 function setMode(m){
   mode=m;
-  localStorage.setItem('spq_mode',m);
+  localStorage.setItem('spq_reset_mode_v61',m);
   // Clear mode lock on any upcoming days with no completions/foods so they follow the new tab
   const today=new Date();today.setHours(0,0,0,0);
   const s=loadS();
@@ -3700,7 +3761,7 @@ function setMode(m){
       delete ds._mode;s[k]=ds;
     }
   }
-  localStorage.setItem('spq_v5',JSON.stringify(s));
+  localStorage.setItem('spq_reset_v61',JSON.stringify(s));
   document.getElementById('homeBtn').className='mode-btn'+(m==='home'?' active':'');
   document.getElementById('travelBtn').className='mode-btn'+(m==='travel'?' active':'');
   renderAll();
@@ -3929,7 +3990,7 @@ function lookupRestaurant(query){
   return null;
 }
 
-function getApiKey(){return localStorage.getItem('spq_apikey')||'';}
+function getApiKey(){return '';}
 
 async function testApiKey(){
   const apiKey=getApiKey();
@@ -3961,7 +4022,7 @@ function saveApiKey(){
   const status=document.getElementById('apiKeyStatus');
   if(!key){status.style.color='#ff4444';status.textContent='⚠ paste a key first';return;}
   if(!key.startsWith('sk-ant-')){status.style.color='#ff4444';status.textContent='⚠ key should start with sk-ant-';return;}
-  localStorage.setItem('spq_apikey',key);
+  // Legacy in-browser AI key storage is disabled.
   document.getElementById('apiKeyInput').value='';
   status.style.color='#00ff88';status.textContent='✓ key saved — AI coach is now live';
 }
@@ -4359,7 +4420,7 @@ renderAll();
 // Sync mode buttons to restored mode
 (function(){const hb=document.getElementById('homeBtn');const tb=document.getElementById('travelBtn');if(hb&&tb){hb.className='mode-btn'+(mode==='home'?' active':'');tb.className='mode-btn'+(mode==='travel'?' active':'');}})();
 setupHiddenBlocks();
-setTimeout(showDailyMessage, 800);
+setTimeout(()=>{if(!document.body.classList.contains('quest-locked'))showDailyMessage();}, 800);
 document.addEventListener('click',()=>{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();},{once:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeBossCard();closeWorldMap();closeSyncPanel();closeStats();closeWeeklyRecap();closePR();closePhotoLog();}});
 window.addEventListener('resize',()=>{if(document.getElementById('smwMapOverlay').style.display!=='none')drawSMWMap();});
@@ -4444,12 +4505,13 @@ setInterval(renderAll,60000);
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=60;
+const APP_VERSION=63;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
-const SB_DOC='sixpack:v5state';
-const sbH=()=>({'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'});
-let __cloudM=parseInt(localStorage.getItem('spq_v5_m')||'0'),__pushT=null,__pullLock=false,__pulledOnce=false;
+const SB_DOC='sixpack:private-quest';
+let questSession=null,questAuthorized=false,questClient=null;
+const sbH=()=>({'apikey':SB_KEY,'Authorization':'Bearer '+questSession.access_token,'Content-Type':'application/json'});
+let __cloudM=parseInt(localStorage.getItem('spq_reset_v61_m')||'0'),__pushT=null,__pullLock=false,__pulledOnce=false;
 function syncBadgeSet(t){const b=document.getElementById('syncBadge');if(b)b.textContent=t;}
 // V53 sync merge: 3-way (base/local/remote). Removals are preserved because "in base but missing on a side" means that side deleted it.
 const spqEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -4477,26 +4539,28 @@ function spqMerge3(b,l,r,pref){
   return pref==='remote'?r:l;
 }
 
-const SB_BASE_KEY='spq_v5_base';
-const spqLocalVal=()=>{let p={};try{p=JSON.parse(localStorage.getItem('spq_prs')||'{}')}catch(e){}return{v5:loadS(),prs:p,mode:localStorage.getItem('spq_mode')||'home'};};
+const SB_BASE_KEY='spq_reset_base_v61';
+const spqLocalVal=()=>{let p={};try{p=JSON.parse(localStorage.getItem('spq_reset_prs_v61')||'{}')}catch(e){}return{v5:loadS(),prs:p,mode:localStorage.getItem('spq_reset_mode_v61')||'home'};};
 const spqNormRemote=(v,loc)=>({v5:v.v5,prs:v.prs||{},mode:v.mode||(loc&&loc.mode)||'home'});
 let __syncBusy=false;
 async function cloudSync(doRender){
-  if(__syncBusy)return;__syncBusy=true;
+  if(__syncBusy||!questSession)return false;__syncBusy=true;
+  try{
   try{
     syncBadgeSet('SYNCING');
     for(let attempt=0;attempt<3;attempt++){
-      const r=await fetch(SB_URL+'/rest/v1/app_state?id=eq.'+encodeURIComponent(SB_DOC)+'&select=value,updated_at',{headers:sbH()});
+      const r=await fetch(SB_URL+'/rest/v1/sixpack_quest_state?id=eq.'+encodeURIComponent(SB_DOC)+'&select=value,updated_at',{headers:sbH()});
+      if(!r.ok){syncBadgeSet('OFFLINE');return false;}
       const rows=await r.json();const row=rows&&rows[0];
       const rv=row&&row.value;
       const local=spqLocalVal();
       let base=null;try{base=JSON.parse(localStorage.getItem(SB_BASE_KEY)||'null')}catch(e){}
       let merged,remoteN=null;
-      if(!rv||!rv.v5){merged=local;}
+      if(!rv||!rv.v5||rv.v5._generation!==ACTIVE_GENERATION){syncBadgeSet('LOCKED');return false;}
       else{
         remoteN=spqNormRemote(rv,local);
         const localEmpty=!Object.keys(local.v5||{}).length;
-        if(!base||(localEmpty&&base&&Object.keys(base.v5||{}).length))merged=remoteN;
+        if(!base||local.v5._generation!==ACTIVE_GENERATION||localEmpty)merged=remoteN;
         else merged=spqMerge3(base,local,remoteN,'remote');
       }
       let ok=true;
@@ -4505,35 +4569,37 @@ async function cloudSync(doRender){
         const val=Object.assign({},rv||{},{_m:m,v5:merged.v5,prs:merged.prs,mode:merged.mode});
         const body=JSON.stringify({value:val,updated_at:new Date().toISOString()});
         let res;
-        if(row){res=await fetch(SB_URL+'/rest/v1/app_state?id=eq.'+encodeURIComponent(SB_DOC)+'&updated_at=eq.'+encodeURIComponent(row.updated_at),{method:'PATCH',headers:Object.assign(sbH(),{'Prefer':'return=representation'}),body});
+        if(row){res=await fetch(SB_URL+'/rest/v1/sixpack_quest_state?id=eq.'+encodeURIComponent(SB_DOC)+'&updated_at=eq.'+encodeURIComponent(row.updated_at),{method:'PATCH',headers:Object.assign(sbH(),{'Prefer':'return=representation'}),body});
           const out=res.ok?await res.json():null;ok=!!(out&&out.length);
           if(res.ok&&!ok)continue;}
-        else{res=await fetch(SB_URL+'/rest/v1/app_state?on_conflict=id',{method:'POST',headers:Object.assign(sbH(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({id:SB_DOC,value:val,updated_at:new Date().toISOString()})});ok=res.ok;}
-        if(!ok){syncBadgeSet('OFFLINE');break;}
-        __cloudM=m;localStorage.setItem('spq_v5_m',''+m);
+        else {syncBadgeSet('LOCKED');return false;}
+        if(!ok){syncBadgeSet('OFFLINE');return false;}
+        __cloudM=m;localStorage.setItem('spq_reset_v61_m',''+m);
       }
       const changedLocal=!spqEq(merged,local);
       if(changedLocal){
-        localStorage.setItem('spq_v5',JSON.stringify(merged.v5));
-        localStorage.setItem('spq_prs',JSON.stringify(merged.prs));
-        localStorage.setItem('spq_mode',merged.mode);
+        localStorage.setItem('spq_reset_v61',JSON.stringify(merged.v5));
+        localStorage.setItem('spq_reset_prs_v61',JSON.stringify(merged.prs));
+        localStorage.setItem('spq_reset_mode_v61',merged.mode);
+        mode=merged.mode;
       }
       localStorage.setItem(SB_BASE_KEY,JSON.stringify(merged));
       syncBadgeSet('SYNCED');
       if(changedLocal&&doRender!==false)renderAll();
-      break;
+      __pulledOnce=true;return true;
     }
   }catch(e){syncBadgeSet('OFFLINE');}
-  __pulledOnce=true;__syncBusy=false;
+  return false;
+  }finally{__syncBusy=false;}
 }
 function cloudPush(){
-  if(!__pulledOnce){clearTimeout(__pushT);__pushT=setTimeout(cloudPush,1500);return;}
+  if(!questAuthorized||!__pulledOnce)return;
   clearTimeout(__pushT);
   __pushT=setTimeout(()=>{cloudSync(true);},800);
 }
 function cloudPull(doRender){return cloudSync(doRender);}
 setInterval(()=>{cloudPull();},25000);
-setTimeout(()=>{cloudPull(true);},1500);
+
 let __versionBusy=false,__versionChecked=0;
 async function checkAppVersion(){
  if(__versionBusy||Date.now()-__versionChecked<15000)return;
@@ -4757,13 +4823,13 @@ const EXPRESS_SETS={
 function toggleExpress(){
   const key=dKey(currentDate);const ds=getDS(key);
   const p=getDayPlan(ds._mode||mode,key);
-  if(p.type==='rest'){showNotif('😴 REST DAY — NO EXPRESS NEEDED','pnk');return;}
+  if(p.type==='rest'||p.type==='abs'){showNotif('No strength express checklist for this day.','pnk');return;}
   if(Array.isArray(ds._express)){delete ds._express;showNotif('FULL DAY RESTORED — GO GET IT ALL','grn');}
-  else{const wl=key==='2026-09-26'?{home_6:['sa1','sa2'],travel_6:['sa1','sa2']}[(ds._mode||mode)+'_6']:EXPRESS_SETS[(ds._mode||mode)+'_'+currentDate.getDay()];if(!wl)return;ds._express=wl;showNotif('⏱ EXPRESS DAY — SHORTER TASK LIST, ~20 MIN. THE FLOOR, NOT THE CEILING.','grn');}
+  else{if(key===RESTART_DATE)return;const wl=key>=RESTART_DATE?p.workout.map(t=>t.id):key==='2026-09-26'?{home_6:['sa1','sa2'],travel_6:['sa1','sa2']}[(ds._mode||mode)+'_6']:EXPRESS_SETS[(ds._mode||mode)+'_'+currentDate.getDay()];if(!wl)return;ds._express=wl;showNotif('EXPRESS · ONE SET OF EACH MAIN MOVE','grn');}
   setDS(key,ds);renderAll();
 }
 const __origRenderAll2=renderAll;
-renderAll=function(){__origRenderAll2();try{const b=document.getElementById('expressBtn');if(b){const ds=getDS(dKey(currentDate));const on=Array.isArray(ds._express);b.style.background=on?'#00a844':'#7a5800';b.textContent=on?'⏱ EXPRESS ON':'⏱ 20-MIN DAY';}}catch(e){}};
+renderAll=function(){__origRenderAll2();try{const b=document.getElementById('expressBtn');if(b){const ds=getDS(dKey(currentDate));const on=Array.isArray(ds._express);b.style.background=on?'#00a844':'#7a5800';b.textContent=on?'⏱ EXPRESS ON':'⏱ 10–12 MIN';}}catch(e){}};
 renderAll();
 </script>
 
@@ -4807,5 +4873,52 @@ renderAll();
 })();
 </script>
 
+<script src="supabase-js.min.js"></script>
+<script>
+(function(){
+  const form=document.getElementById('questLoginForm'),button=document.getElementById('questLoginButton');
+  const msg=document.getElementById('questLoginMessage'),off=document.getElementById('questSignOut');
+  if(!window.supabase){msg.textContent='Could not load private sign-in. Try refreshing.';button.disabled=true;return;}
+  questClient=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'sixpack-quest-auth-v1',detectSessionInUrl:false}});
+  async function access(session){
+    questSession=session;
+    if(!session)return false;
+    const ok=await cloudSync(false);
+    if(!ok){msg.textContent='This login could not open the private quest. Check your connection or contact support.';return false;}
+    questAuthorized=true;
+    if(dKey(currentDate)<loadS()._qs)currentDate=new Date(loadS()._qs+'T12:00:00');
+    document.getElementById('homeBtn').classList.toggle('active', mode==='home');
+    document.getElementById('travelBtn').classList.toggle('active', mode==='travel');
+    renderAll();
+    document.body.classList.remove('quest-locked');off.hidden=false;
+    return true;
+  }
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();button.disabled=true;msg.textContent='Signing in…';
+    try{
+      const pw=document.getElementById('questLoginPassword');
+      const result=await questClient.auth.signInWithPassword({email:document.getElementById('questLoginEmail').value.trim(),password:pw.value});
+      pw.value='';
+      if(result.error||!result.data.session){msg.textContent='Sign-in failed. Check your email and password.';return;}
+      await access(result.data.session);
+    }catch(e){msg.textContent='Could not sign in. Check your connection and try again.';}
+    finally{button.disabled=false;}
+  });
+  questClient.auth.onAuthStateChange((event,session)=>{
+    if(event==='TOKEN_REFRESHED')questSession=session;
+    if(event==='SIGNED_OUT'){
+      questSession=null;questAuthorized=false;__pulledOnce=false;
+      document.body.classList.add('quest-locked');off.hidden=true;
+    }
+  });
+  off.addEventListener('click',async()=>{
+    if(!await cloudSync(false)){showNotif('Sync before signing out to keep this device’s changes.','pnk');return;}
+    await questClient.auth.signOut({scope:'local'});
+    for(const k of ['spq_reset_v61','spq_reset_prs_v61','spq_reset_mode_v61','spq_reset_base_v61','spq_reset_v61_m'])localStorage.removeItem(k);
+    location.reload();
+  });
+  questClient.auth.getSession().then(({data})=>{if(data.session)access(data.session);});
+})();
+</script>
 </body>
 </html>
