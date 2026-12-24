@@ -1866,7 +1866,8 @@ function displayedDayKey(today,selection,start){
 }
 function selectDay(key){selectedDayKey=key===localTodayKey()?null:key;renderAll();}
 const RESTART_DATE="2026-12-23";
-const travelKBEnabled=(key,ds)=>ds._travelKB??true;
+// Ary has his travel kettlebell for the Dec 23–26 workout block.
+const travelKBEnabled=(key,ds)=>key>=RESTART_DATE&&key<='2026-12-26'?true:(ds._travelKB??true);
 const ACTIVE_GENERATION="quest-2026-12-23";
 const loadS=()=>{try{return JSON.parse(localStorage.getItem('spq_reset_v61')||'{}')}catch(e){return{}}};
 const saveS=s=>{localStorage.setItem('spq_reset_v61',JSON.stringify(s));try{cloudPush();}catch(e){}};
@@ -4594,7 +4595,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLoc
 // ================================================================
 // CLOUD SYNC (Supabase) - phone <-> web shared quest state
 // ================================================================
-const APP_VERSION=69;
+const APP_VERSION=70;
 const SB_URL='https://pmgmtjmilcjrxsalnuxr.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZ210am1pbGNqcnhzYWxudXhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIxNTM1OTEsImV4cCI6MjA5NzcyOTU5MX0.TB-T0_LMG50z_jOfq1LwFWbwiYIvkAkgfPW7WwP5LmA';
 const SB_DOC='sixpack:private-quest';
